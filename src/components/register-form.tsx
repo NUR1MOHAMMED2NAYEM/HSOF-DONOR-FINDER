@@ -34,7 +34,7 @@ const formSchema = z.object({
   age: z.coerce.number().min(18, 'You must be at least 18 years old.').max(65, 'You must be at most 65 years old.'),
   gender: z.enum(['Male', 'Female', 'Other']),
   bloodGroup: z.enum(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']),
-  phone: z.string().regex(/^\d{3}-\d{3}-\d{4}$/, 'Phone number must be in XXX-XXX-XXXX format.'),
+  phone: z.string().regex(/^(01\d{9}|\+8801\d{9}|\d{3}-\d{3}-\d{4})$/, 'Invalid phone number format. Use 01XXXXXXXXX, +8801XXXXXXXXX, or XXX-XXX-XXXX.'),
   email: z.string().email('Invalid email address.'),
   location: z.string().min(2, 'Location is required.'),
   lastDonationDate: z.date({ required_error: 'Last donation date is required.'}),
@@ -152,7 +152,7 @@ export function RegisterForm() {
                 <FormItem>
                 <FormLabel>Phone Number</FormLabel>
                 <FormControl>
-                    <Input placeholder="123-456-7890" {...field} />
+                    <Input placeholder="01XXXXXXXXX" {...field} />
                 </FormControl>
                 <FormMessage />
                 </FormItem>
@@ -264,3 +264,5 @@ export function RegisterForm() {
     </Form>
   );
 }
+
+    
