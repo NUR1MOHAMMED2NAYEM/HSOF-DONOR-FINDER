@@ -8,6 +8,7 @@ import { Button } from './ui/button';
 import { Droplets, LocateIcon, Phone, User, Siren, CalendarClock, MessageSquare } from 'lucide-react';
 import Link from 'next/link';
 import { highlightUrgentRequest, calculateDonationAge } from '@/app/actions';
+import { cn } from '@/lib/utils';
 
 interface DonorCardProps {
   donor: Donor;
