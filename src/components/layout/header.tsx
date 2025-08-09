@@ -10,7 +10,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 
 const translations = {
   en: {
-    lifelineConnect: 'Lifeline Connect',
     findDonor: 'Find Donor',
     becomeDonor: 'Become a Donor',
     profile: 'Profile',
@@ -18,7 +17,6 @@ const translations = {
     register: 'Register',
   },
   bn: {
-    lifelineConnect: 'লাইফলাইন কানেক্ট',
     findDonor: 'দাতা খুঁজুন',
     becomeDonor: 'দাতা হন',
     profile: 'প্রোফাইল',
@@ -38,7 +36,7 @@ export const Header = () => {
           <Link href="/" className="flex items-center space-x-2">
             <Droplets className="h-6 w-6 text-primary" />
             <span className="font-bold sm:inline-block font-headline">
-              {t.lifelineConnect}
+              HSOF BLOOD DONOR & FINDER
             </span>
           </Link>
         </div>

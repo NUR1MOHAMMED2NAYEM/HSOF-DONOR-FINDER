@@ -8,7 +8,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { LanguageProvider } from '@/context/language-context';
 
 export const metadata: Metadata = {
-  title: 'Lifeline Connect',
+  title: 'HSOF BLOOD DONOR & FINDER',
   description:
     'A platform to connect blood donors with those in need. Find donors or become one to save lives.',
 };
