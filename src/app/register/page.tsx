@@ -16,6 +16,7 @@ export default function RegisterPage() {
             <RegisterForm />
           </CardContent>
         </Card>
+        <p className="text-center text-red-600 font-semibold mt-8">developed by NAYEM</p>
       </div>
     </div>
   );
