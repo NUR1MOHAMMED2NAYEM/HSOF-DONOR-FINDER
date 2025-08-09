@@ -32,8 +32,6 @@ const translations = {
     voluntaryDonationDesc: 'Of blood collected is from voluntary donors.',
     oneDonation: '1 Donation',
     oneDonationDesc: 'Can save up to 3 lives.',
-    supportNote: 'If you face any issues with registration or updating data, please contact the Manob Seba Songstha Feni Facebook page.',
-    developerCredit: 'Developer by NAYEM'
   },
   bn: {
     mainHeading: 'রক্তদাতা খুঁজুন',
@@ -59,8 +57,6 @@ const translations = {
     voluntaryDonationDesc: 'স্বেচ্ছায় রক্তদাতাদের থেকে সংগৃহীত হয়।',
     oneDonation: '১ টি দান',
     oneDonationDesc: '৩টি জীবন পর্যন্ত বাঁচাতে পারে।',
-    supportNote: 'নিবন্ধন বা ডেটা আপডেট করতে কোনো সমস্যা হলে, অনুগ্রহ করে মানব সেবা সংস্থা ফেনী ফেসবুক পেজে যোগাযোগ করুন।',
-    developerCredit: 'ডেভেলপার NAYEM'
   }
 };
 
@@ -183,8 +179,10 @@ export default function Home() {
         </section>
         <section className="w-full py-12 md:py-24">
           <div className="container text-center">
-            <p className="text-muted-foreground">{t.supportNote}</p>
-            <p className="text-sm text-muted-foreground mt-4">{t.developerCredit}</p>
+            <p className="text-muted-foreground text-base">
+                If you face any issues with registration or updating data, please contact the <span className="text-green-600 font-semibold">Manob Seba Songstha Feni</span> Facebook page.
+            </p>
+            <p className="text-sm text-red-600 font-semibold mt-4">Developer by NAYEM</p>
           </div>
         </section>
       </main>
