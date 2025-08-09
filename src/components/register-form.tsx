@@ -247,7 +247,7 @@ export function RegisterForm() {
                 <FormLabel>Short Message (Optional)</FormLabel>
                 <FormControl>
                     <Textarea
-                    placeholder="e.g., 'Available on weekends', 'Happy to help in emergencies.'"
+                    placeholder="আমি একজন রক্তদাতা হিসেবে নিবন্ধিত হতে পেরে গর্বিত—কারও জীবনে হাসি ফিরিয়ে দিতে প্রস্তুত ❤️"
                     className="resize-none"
                     {...field}
                     />
