@@ -1,0 +1,98 @@
+import { notFound } from 'next/navigation';
+import { mockDonors } from '@/lib/mock-data';
+import type { Donor } from '@/types';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Droplets, LocateIcon, Phone, User, Siren, CalendarClock, MessageSquare, Mail, MapPin } from 'lucide-react';
+import { highlightUrgentRequest, calculateDonationAge } from '@/app/actions';
+import Image from 'next/image';
+
+// This is a server component, so we can fetch data and call server actions here
+async function getDonorById(id: string): Promise<Donor | undefined> {
+  // In a real app, this would be a database call
+  return mockDonors.find(donor => donor.id === id);
+}
+
+export default async function DonorProfilePage({ params }: { params: { id: string } }) {
+  const donor = await getDonorById(params.id);
+
+  if (!donor) {
+    notFound();
+  }
+  
+  // Call AI functions on the server
+  const [{ isUrgent }, { formattedDate: donationAge }] = await Promise.all([
+    highlightUrgentRequest({ request: donor.message }),
+    calculateDonationAge({ lastDonationDate: donor.lastDonationDate })
+  ]);
+  
+  const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(donor.location)}`;
+
+  return (
+    <div className="container py-12 md:py-24">
+      <Card className="max-w-4xl mx-auto shadow-xl overflow-hidden">
+        <div className="bg-primary/10 p-6 md:p-8">
+            <div className="flex flex-col md:flex-row items-center gap-6">
+                <Image src={`https://placehold.co/150x150.png`} alt={donor.fullName} data-ai-hint="profile person" width={150} height={150} className="rounded-full border-4 border-background shadow-lg" />
+                <div className="text-center md:text-left">
+                    {isUrgent && <Badge variant="destructive" className="mb-2 flex items-center gap-1 w-fit mx-auto md:mx-0"><Siren className="h-4 w-4" /> Urgent Request</Badge>}
+                    <CardTitle className="text-4xl font-headline text-primary">{donor.fullName}</CardTitle>
+                    <CardDescription className="flex items-center justify-center md:justify-start gap-2 pt-2 text-lg">
+                        <Droplets className="h-6 w-6 text-red-600" />
+                        <span className="text-2xl font-bold text-red-600">{donor.bloodGroup} Donor</span>
+                    </CardDescription>
+                </div>
+            </div>
+        </div>
+
+        <CardContent className="p-6 md:p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="space-y-4">
+                <h3 className="font-bold text-lg text-primary border-b pb-2">Personal Information</h3>
+                <div className="flex items-center gap-3">
+                    <User className="h-5 w-5 text-muted-foreground" />
+                    <span>{donor.age} years old, {donor.gender}</span>
+                </div>
+                <div className="flex items-center gap-3">
+                    <CalendarClock className="h-5 w-5 text-muted-foreground" />
+                    <span>{donationAge}</span>
+                </div>
+                 <div className="flex items-center gap-3">
+                    <MapPin className="h-5 w-5 text-muted-foreground" />
+                    <span>{donor.location}</span>
+                </div>
+                {donor.message && (
+                    <div className="flex items-start gap-3 pt-4">
+                        <MessageSquare className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-1" />
+                        <blockquote className="border-l-2 border-primary/50 pl-3 italic text-muted-foreground">
+                        {donor.message}
+                        </blockquote>
+                    </div>
+                )}
+            </div>
+
+            <div className="space-y-4">
+                <h3 className="font-bold text-lg text-primary border-b pb-2">Contact Details</h3>
+                <p className="text-sm text-muted-foreground bg-secondary p-3 rounded-md">Note: Contact information is visible only to logged-in users. Please be respectful and contact donors only in case of genuine need.</p>
+                <div className="flex items-center gap-3">
+                    <Mail className="h-5 w-5 text-muted-foreground" />
+                    <span>{donor.email}</span>
+                </div>
+                <div className="flex items-center gap-3">
+                    <Phone className="h-5 w-5 text-muted-foreground" />
+                    <span>{donor.phone}</span>
+                </div>
+                <div className="pt-4">
+                    <Button asChild className="w-full" variant="outline">
+                        <a href={googleMapsUrl} target="_blank" rel="noopener noreferrer">
+                            <LocateIcon className="mr-2 h-4 w-4" />
+                            View on Google Maps
+                        </a>
+                    </Button>
+                </div>
+            </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
