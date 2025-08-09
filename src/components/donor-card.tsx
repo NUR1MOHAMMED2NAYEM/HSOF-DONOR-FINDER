@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -9,14 +10,29 @@ import { Droplets, LocateIcon, Phone, User, Siren, CalendarClock, MessageSquare 
 import Link from 'next/link';
 import { highlightUrgentRequest, calculateDonationAge } from '@/app/actions';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/context/language-context';
 
 interface DonorCardProps {
   donor: Donor;
 }
 
+const translations = {
+  en: {
+    urgent: 'Urgent',
+    viewProfile: 'View Profile & Contact'
+  },
+  bn: {
+    urgent: 'জরুরী',
+    viewProfile: 'প্রোফাইল দেখুন এবং যোগাযোগ করুন'
+  }
+};
+
 export function DonorCard({ donor }: DonorCardProps) {
   const [isUrgent, setIsUrgent] = useState(false);
   const [donationAge, setDonationAge] = useState('');
+  const { language } = useLanguage();
+  const t = translations[language];
+
 
   useEffect(() => {
     async function analyzeRequest() {
@@ -37,7 +53,7 @@ export function DonorCard({ donor }: DonorCardProps) {
       <CardHeader>
         <div className="flex justify-between items-start">
             <CardTitle className="text-2xl font-headline text-primary">{donor.fullName}</CardTitle>
-            {isUrgent && <Badge variant="destructive" className="flex items-center gap-1"><Siren className="h-4 w-4" /> Urgent</Badge>}
+            {isUrgent && <Badge variant="destructive" className="flex items-center gap-1"><Siren className="h-4 w-4" /> {t.urgent}</Badge>}
         </div>
         <CardDescription className="flex items-center gap-2 pt-2">
             <Droplets className="h-5 w-5 text-red-600" />
@@ -70,7 +86,7 @@ export function DonorCard({ donor }: DonorCardProps) {
         <Button asChild className="w-full bg-accent hover:bg-accent/90">
           <Link href={`/donors/${donor.id}`}>
             <Phone className="mr-2 h-4 w-4" />
-            View Profile & Contact
+            {t.viewProfile}
           </Link>
         </Button>
       </CardFooter>
