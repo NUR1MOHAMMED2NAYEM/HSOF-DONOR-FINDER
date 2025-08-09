@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
-import { User, Edit, Save, ArrowLeft, Shield, Mail, Phone, MapPin, Droplets, CalendarClock, Lock, LogOut } from 'lucide-react';
+import { User, Edit, Save, ArrowLeft, Shield, Mail, Lock, LogOut } from 'lucide-react';
 import { calculateDonationAge } from '@/app/actions';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -23,20 +23,10 @@ import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import type { Donor } from '@/types';
-
-// Mock user data - in a real app, this would come from Firebase Auth/Firestore
-const mockUser: Donor = {
-    id: '1',
-    fullName: 'John Doe',
-    age: 30,
-    gender: 'Male',
-    bloodGroup: 'O+',
-    phone: '01712345678',
-    email: 'john.doe@example.com',
-    location: 'New York, NY',
-    lastDonationDate: '2024-03-15',
-    message: 'Available to donate anytime. Happy to help.',
-};
+import { auth, db } from '@/lib/firebase';
+import { onAuthStateChanged, updatePassword, signOut, reauthenticateWithCredential, EmailAuthProvider } from 'firebase/auth';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { CalendarClock } from 'lucide-react';
 
 const profileFormSchema = z.object({
   fullName: z.string().min(2, 'Full name must be at least 2 characters.'),
@@ -50,6 +40,7 @@ const profileFormSchema = z.object({
 });
 
 const passwordFormSchema = z.object({
+    currentPassword: z.string().min(1, "Current password is required."),
     newPassword: z.string().min(6, "Password must be at least 6 characters."),
     confirmPassword: z.string(),
 }).refine(data => data.newPassword === data.confirmPassword, {
@@ -57,10 +48,11 @@ const passwordFormSchema = z.object({
     path: ["confirmPassword"],
 });
 
+
 // Default values to initialize the form, preventing uncontrolled-to-controlled warnings
 const defaultFormValues = {
   fullName: '',
-  age: 18,
+  age: 0,
   gender: 'Male' as const,
   bloodGroup: 'A+' as const,
   phone: '',
@@ -70,8 +62,8 @@ const defaultFormValues = {
 };
 
 export default function ProfilePage() {
-  const [user, setUser] = useState<Donor | null>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [user, setUser] = useState<any>(null); // Firebase user object
+  const [donorData, setDonorData] = useState<Donor | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
   const [donationAge, setDonationAge] = useState('');
@@ -85,46 +77,47 @@ export default function ProfilePage() {
   
   const passwordForm = useForm<z.infer<typeof passwordFormSchema>>({
     resolver: zodResolver(passwordFormSchema),
-    defaultValues: { newPassword: "", confirmPassword: "" },
+    defaultValues: { currentPassword: "", newPassword: "", confirmPassword: "" },
   });
-
-  // In a real app, you would use a hook to get the current user from Firebase Auth
+  
   useEffect(() => {
-    // This is a mock authentication check and data fetch.
-    // Replace with your actual Firebase logic.
-    const fetchUserData = async () => {
-      setIsLoading(true);
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      const authUser = mockUser; // Simulate getting logged-in user
-      
-      if (authUser) {
-          setUser(authUser);
-          setIsAuthenticated(true);
-          // Pre-fill the form with fetched data
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      if (currentUser) {
+        setUser(currentUser);
+        const docRef = doc(db, "users", currentUser.uid);
+        const docSnap = await getDoc(docRef);
+
+        if (docSnap.exists()) {
+          const data = docSnap.data() as Omit<Donor, 'id'>;
+           const completeDonorData: Donor = { id: currentUser.uid, ...data };
+          setDonorData(completeDonorData);
           form.reset({
-            ...authUser,
-            lastDonationDate: new Date(authUser.lastDonationDate),
-            message: authUser.message || '', // Ensure message is not undefined
+            ...data,
+            lastDonationDate: new Date(data.lastDonationDate),
+            message: data.message || '',
           });
+        } else {
+           toast({ title: "Error", description: "Could not find your profile data.", variant: "destructive" });
+        }
       } else {
-          setIsAuthenticated(false);
+        router.push('/login');
       }
       setIsLoading(false);
-    }
-    
-    fetchUserData();
-  }, [router, form]);
+    });
+
+    return () => unsubscribe();
+  }, [router, form, toast]);
+
 
   useEffect(() => {
     async function getDonationAge() {
-      if (user?.lastDonationDate) {
-        const { formattedDate } = await calculateDonationAge({ lastDonationDate: user.lastDonationDate });
+      if (donorData?.lastDonationDate) {
+        const { formattedDate } = await calculateDonationAge({ lastDonationDate: donorData.lastDonationDate });
         setDonationAge(formattedDate);
       }
     }
     getDonationAge();
-  }, [user?.lastDonationDate]);
+  }, [donorData?.lastDonationDate]);
 
   if (isLoading) {
     return (
@@ -135,7 +128,7 @@ export default function ProfilePage() {
     );
   }
   
-  if (!isAuthenticated) {
+  if (!user || !donorData) {
      return (
         <div className="container py-12 md:py-24">
             <div className="mx-auto max-w-2xl">
@@ -164,27 +157,47 @@ export default function ProfilePage() {
      );
   }
 
-  if (!user) {
-    // This case should ideally not be reached if loading and auth checks are correct
-    return <div>Could not load profile. Please try again.</div>; 
-  }
 
-  const onProfileSubmit = (values: z.infer<typeof profileFormSchema>) => {
-    console.log('Updating profile...', values);
-    // Here you would call a Firebase Firestore update function
-    const updatedUser = { ...user, ...values, lastDonationDate: format(values.lastDonationDate, 'yyyy-MM-dd')};
-    setUser(updatedUser);
-    toast({ title: 'Profile Updated!', description: 'Your information has been saved successfully.' });
-    setIsEditing(false);
+  const onProfileSubmit = async (values: z.infer<typeof profileFormSchema>) => {
+    try {
+        const userDocRef = doc(db, 'users', user.uid);
+        const updatedData = {
+            ...values,
+            lastDonationDate: format(values.lastDonationDate, 'yyyy-MM-dd')
+        };
+        await setDoc(userDocRef, updatedData, { merge: true });
+        
+        setDonorData(prev => prev ? { ...prev, ...updatedData } : null);
+        toast({ title: 'Profile Updated!', description: 'Your information has been saved successfully.' });
+        setIsEditing(false);
+    } catch(error: any) {
+        toast({ title: 'Update Failed', description: error.message, variant: 'destructive' });
+    }
   };
   
-  const onPasswordChange = (values: z.infer<typeof passwordFormSchema>) => {
-    console.log('Changing password for user...');
-    // Here you would call Firebase Auth's updatePassword function
-    toast({ title: 'Password Changed!', description: 'Your password has been updated. Please log in again.' });
-    passwordForm.reset();
-    // Potentially log the user out for security
+  const onPasswordChange = async (values: z.infer<typeof passwordFormSchema>) => {
+    if (!user || !user.email) {
+      toast({ title: "Error", description: "You are not logged in properly.", variant: "destructive" });
+      return;
+    }
+    
+    try {
+      const credential = EmailAuthProvider.credential(user.email, values.currentPassword);
+      await reauthenticateWithCredential(user, credential);
+      await updatePassword(user, values.newPassword);
+      toast({ title: 'Password Changed!', description: 'Your password has been updated successfully.' });
+      passwordForm.reset();
+    } catch (error: any) {
+       toast({ title: 'Password Change Failed', description: error.message, variant: 'destructive' });
+    }
   };
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    toast({ title: "Logged Out", description: "You have been logged out successfully." });
+    router.push('/login');
+  };
+
 
   return (
     <div className="container py-12 md:py-16">
@@ -206,14 +219,14 @@ export default function ProfilePage() {
                 </div>
                  <Button onClick={() => setIsEditing(!isEditing)} variant={isEditing ? 'secondary' : 'default'}>
                     {isEditing ? <Save className="mr-2" /> : <Edit className="mr-2" />}
-                    {isEditing ? 'Save Changes' : 'Edit Profile'}
+                    {isEditing ? 'Cancel' : 'Edit Profile'}
                 </Button>
             </CardHeader>
             <CardContent>
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onProfileSubmit)} className="space-y-6">
                         <div className="flex items-center gap-6 p-4 border-b">
-                            <Image src={`https://placehold.co/120x120.png`} alt={user.fullName} data-ai-hint="profile person" width={120} height={120} className="rounded-full border-4 border-primary/20 shadow-md" />
+                            <Image src={`https://placehold.co/120x120.png`} alt={donorData.fullName} data-ai-hint="profile person" width={120} height={120} className="rounded-full border-4 border-primary/20 shadow-md" />
                             <div className="flex-grow">
                                 <FormField control={form.control} name="fullName" render={({ field }) => (
                                     <FormItem>
@@ -225,7 +238,7 @@ export default function ProfilePage() {
                                     </FormItem>
                                 )}/>
                                  <div className="flex items-center gap-2 text-muted-foreground mt-2">
-                                    <Mail className="h-4 w-4" /> <span>{user.email}</span>
+                                    <Mail className="h-4 w-4" /> <span>{donorData.email}</span>
                                 </div>
                             </div>
                         </div>
@@ -312,7 +325,8 @@ export default function ProfilePage() {
                          {isEditing && (
                             <CardFooter>
                                <Button type="submit" className="w-full" size="lg" disabled={form.formState.isSubmitting}>
-                                 <Save className="mr-2" /> Save Profile
+                                 {form.formState.isSubmitting ? <Loader2 className="animate-spin" /> : <Save className="mr-2" />}
+                                 {form.formState.isSubmitting ? 'Saving...' : 'Save Profile'}
                                </Button>
                             </CardFooter>
                         )}
@@ -332,6 +346,13 @@ export default function ProfilePage() {
                 <CardContent>
                      <Form {...passwordForm}>
                         <form onSubmit={passwordForm.handleSubmit(onPasswordChange)} className="space-y-4">
+                             <FormField control={passwordForm.control} name="currentPassword" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Current Password</FormLabel>
+                                    <FormControl><Input type="password" placeholder="******" {...field} /></FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}/>
                             <FormField control={passwordForm.control} name="newPassword" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>New Password</FormLabel>
@@ -346,12 +367,15 @@ export default function ProfilePage() {
                                     <FormMessage />
                                 </FormItem>
                             )}/>
-                            <Button type="submit" className="w-full" disabled={passwordForm.formState.isSubmitting}><Lock className="mr-2"/>Change Password</Button>
+                            <Button type="submit" className="w-full" disabled={passwordForm.formState.isSubmitting}>
+                                {passwordForm.formState.isSubmitting ? <Loader2 className="animate-spin" /> : <Lock className="mr-2"/>}
+                                {passwordForm.formState.isSubmitting ? 'Changing...' : 'Change Password'}
+                            </Button>
                         </form>
                     </Form>
                 </CardContent>
                  <CardFooter className="flex-col gap-4">
-                    <Button variant="destructive" className="w-full"><LogOut className="mr-2"/>Log Out</Button>
+                    <Button variant="destructive" className="w-full" onClick={handleLogout}><LogOut className="mr-2"/>Log Out</Button>
                 </CardFooter>
             </Card>
         </div>
@@ -359,5 +383,3 @@ export default function ProfilePage() {
     </div>
   );
 }
-
-    

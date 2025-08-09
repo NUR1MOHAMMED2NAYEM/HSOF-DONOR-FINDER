@@ -1,3 +1,4 @@
+
 export type Donor = {
   id: string;
   fullName: string;
@@ -10,3 +11,7 @@ export type Donor = {
   lastDonationDate: string; // YYYY-MM-DD
   message: string;
 };
+
+// This can represent the user data stored in Firestore.
+// The 'id' is the Firebase Auth UID.
+export type UserProfile = Omit<Donor, 'id'>;

@@ -23,18 +23,22 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, UserPlus } from 'lucide-react';
+import { CalendarIcon, UserPlus, Loader2 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Calendar } from './ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { useRouter } from 'next/navigation';
+import { auth, db } from '@/lib/firebase';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { doc, setDoc } from 'firebase/firestore';
 
 const formSchema = z.object({
   fullName: z.string().min(2, 'Full name must be at least 2 characters.'),
   age: z.coerce.number().min(18, 'You must be at least 18 years old.').max(65, 'You must be at most 65 years old.'),
   gender: z.enum(['Male', 'Female', 'Other']),
   bloodGroup: z.enum(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']),
-  phone: z.string().regex(/^(01\d{9}|\+8801\d{9}|\d{3}-\d{3}-\d{4})$/, 'Invalid phone number format. Use 01XXXXXXXXX, +8801XXXXXXXXX, or XXX-XXX-XXXX.'),
+  phone: z.string().regex(/^(01\d{9}|\+8801\d{9})$/, 'Invalid Bangladeshi phone number. Use 01XXXXXXXXX or +8801XXXXXXXXX.'),
   email: z.string().email('Invalid email address.'),
   location: z.string().min(2, 'Location is required.'),
   lastDonationDate: z.date({ required_error: 'Last donation date is required.'}),
@@ -44,6 +48,7 @@ const formSchema = z.object({
 
 export function RegisterForm() {
   const { toast } = useToast();
+  const router = useRouter();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -54,17 +59,49 @@ export function RegisterForm() {
       location: '',
       message: '',
       password: '',
+      gender: 'Male',
+      bloodGroup: 'A+',
+      lastDonationDate: undefined,
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    console.log(values);
-    // Here you would typically handle Firebase registration and Firestore data creation
-    toast({
-      title: 'Registration Successful!',
-      description: `Welcome, ${values.fullName}! You are now a Lifeline Connector.`,
-    });
-    form.reset();
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    try {
+      // 1. Create user in Firebase Authentication
+      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+      const user = userCredential.user;
+
+      // 2. Save all form data in Firestore
+      const userDoc = {
+        fullName: values.fullName,
+        age: values.age,
+        gender: values.gender,
+        bloodGroup: values.bloodGroup,
+        phone: values.phone,
+        email: values.email,
+        location: values.location,
+        lastDonationDate: format(values.lastDonationDate, 'yyyy-MM-dd'),
+        message: values.message || '',
+      };
+
+      await setDoc(doc(db, "users", user.uid), userDoc);
+
+      toast({
+        title: 'Registration Successful!',
+        description: `Welcome, ${values.fullName}! Redirecting to your profile...`,
+      });
+
+      // 3. Redirect to My Profile page
+      router.push('/profile');
+
+    } catch (error: any) {
+      console.error("Registration failed:", error);
+      toast({
+        title: 'Registration Failed',
+        description: error.message || 'An unexpected error occurred.',
+        variant: 'destructive',
+      });
+    }
   }
 
   return (
@@ -256,13 +293,11 @@ export function RegisterForm() {
                 </FormItem>
             )}
         />
-        <Button type="submit" size="lg" className="w-full bg-accent hover:bg-accent/90">
-          <UserPlus className="mr-2 h-5 w-5" />
-          Register Now
+        <Button type="submit" size="lg" className="w-full bg-accent hover:bg-accent/90" disabled={form.formState.isSubmitting}>
+          {form.formState.isSubmitting ? <Loader2 className="animate-spin" /> : <UserPlus className="mr-2 h-5 w-5" />}
+          {form.formState.isSubmitting ? 'Registering...' : 'Register Now'}
         </Button>
       </form>
     </Form>
   );
 }
-
-    
