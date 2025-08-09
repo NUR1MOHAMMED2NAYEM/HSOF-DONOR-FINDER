@@ -1,28 +1,336 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { AlertCircle } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { useToast } from '@/hooks/use-toast';
+import { User, Edit, Save, ArrowLeft, Shield, Mail, Phone, MapPin, Droplets, CalendarClock, Lock, LogOut } from 'lucide-react';
+import { calculateDonationAge } from '@/app/actions';
+import Image from 'next/image';
+import { useRouter } from 'next/navigation';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { AlertCircle } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
+import type { Donor } from '@/types';
+
+// Mock user data - in a real app, this would come from Firebase Auth/Firestore
+const mockUser: Donor = {
+    id: '1',
+    fullName: 'John Doe',
+    age: 30,
+    gender: 'Male',
+    bloodGroup: 'O+',
+    phone: '01712345678',
+    email: 'john.doe@example.com',
+    location: 'New York, NY',
+    lastDonationDate: '2024-03-15',
+    message: 'Available to donate anytime. Happy to help.',
+};
+
+const profileFormSchema = z.object({
+  fullName: z.string().min(2, 'Full name must be at least 2 characters.'),
+  age: z.coerce.number().min(18, 'You must be at least 18 years old.').max(65, 'You must be at most 65 years old.'),
+  gender: z.enum(['Male', 'Female', 'Other']),
+  bloodGroup: z.enum(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']),
+  phone: z.string().regex(/^(01\d{9}|\+8801\d{9})$/, 'Invalid Bangladeshi phone number. Use 01XXXXXXXXX or +8801XXXXXXXXX.'),
+  location: z.string().min(2, 'Location is required.'),
+  lastDonationDate: z.date({ required_error: 'Last donation date is required.' }),
+  message: z.string().max(200, 'Message cannot exceed 200 characters.').optional(),
+});
+
+const passwordFormSchema = z.object({
+    newPassword: z.string().min(6, "Password must be at least 6 characters."),
+    confirmPassword: z.string(),
+}).refine(data => data.newPassword === data.confirmPassword, {
+    message: "Passwords don't match",
+    path: ["confirmPassword"],
+});
+
 
 export default function ProfilePage() {
+  const [user, setUser] = useState<Donor | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false); // Should be replaced with actual auth state
+  const [isEditing, setIsEditing] = useState(false);
+  const [donationAge, setDonationAge] = useState('');
+  const { toast } = useToast();
+  const router = useRouter();
+
+  // In a real app, you would use a hook to get the current user from Firebase Auth
+  useEffect(() => {
+    // This is a mock authentication check.
+    // Replace with your actual Firebase logic.
+    const authUser = mockUser; // Simulate getting logged-in user
+    if (authUser) {
+        setUser(authUser);
+        setIsAuthenticated(true);
+    } else {
+        setIsAuthenticated(false);
+        // router.push('/login');
+    }
+  }, [router]);
+
+  useEffect(() => {
+    async function getDonationAge() {
+      if (user?.lastDonationDate) {
+        const { formattedDate } = await calculateDonationAge({ lastDonationDate: user.lastDonationDate });
+        setDonationAge(formattedDate);
+      }
+    }
+    getDonationAge();
+  }, [user?.lastDonationDate]);
+
+
+  const form = useForm<z.infer<typeof profileFormSchema>>({
+    resolver: zodResolver(profileFormSchema),
+    defaultValues: user ? {
+        ...user,
+        lastDonationDate: new Date(user.lastDonationDate),
+    } : undefined,
+  });
+  
+  const passwordForm = useForm<z.infer<typeof passwordFormSchema>>({
+    resolver: zodResolver(passwordFormSchema),
+    defaultValues: { newPassword: "", confirmPassword: "" },
+  });
+
+  useEffect(() => {
+    if (user) {
+      form.reset({
+        ...user,
+        lastDonationDate: new Date(user.lastDonationDate),
+      });
+    }
+  }, [user, form]);
+  
+  if (!isAuthenticated) {
+     return (
+        <div className="container py-12 md:py-24">
+            <div className="mx-auto max-w-2xl">
+                <Card className="shadow-lg">
+                <CardHeader>
+                    <CardTitle className="text-3xl font-bold font-headline text-primary">Access Denied</CardTitle>
+                    <CardDescription>
+                    You must be logged in to view this page.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertTitle>Authentication Required</AlertTitle>
+                    <AlertDescription>
+                        Please log in to access your profile. This area is for authenticated users only.
+                    </AlertDescription>
+                    </Alert>
+                    <Button onClick={() => router.push('/login')} className="mt-6 w-full">
+                        Go to Login
+                    </Button>
+                </CardContent>
+                </Card>
+            </div>
+        </div>
+     );
+  }
+
+  if (!user) {
+    return <div>Loading profile...</div>; // Or a skeleton loader
+  }
+
+  const onProfileSubmit = (values: z.infer<typeof profileFormSchema>) => {
+    console.log('Updating profile...', values);
+    // Here you would call a Firebase Firestore update function
+    setUser(prev => ({...prev!, ...values, lastDonationDate: format(values.lastDonationDate, 'yyyy-MM-dd')}));
+    toast({ title: 'Profile Updated!', description: 'Your information has been saved successfully.' });
+    setIsEditing(false);
+  };
+  
+  const onPasswordChange = (values: z.infer<typeof passwordFormSchema>) => {
+    console.log('Changing password for user...');
+    // Here you would call Firebase Auth's updatePassword function
+    toast({ title: 'Password Changed!', description: 'Your password has been updated. Please log in again.' });
+    passwordForm.reset();
+    // Potentially log the user out for security
+  };
+
   return (
-    <div className="container py-12 md:py-24">
-      <div className="mx-auto max-w-2xl">
-        <Card className="shadow-lg">
-          <CardHeader>
-            <CardTitle className="text-3xl font-bold font-headline text-primary">My Profile</CardTitle>
-            <CardDescription>
-              View and update your donor information here.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Alert>
-              <AlertCircle className="h-4 w-4" />
-              <AlertTitle>Under Construction</AlertTitle>
-              <AlertDescription>
-                This page is for authenticated users to view and edit their profiles. Full functionality is coming soon.
-              </AlertDescription>
-            </Alert>
-          </CardContent>
-        </Card>
+    <div className="container py-12 md:py-16">
+      <Button variant="outline" onClick={() => router.push('/')} className="mb-6">
+        <ArrowLeft className="mr-2 h-4 w-4" />
+        Back to Dashboard
+      </Button>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Profile Details Card */}
+        <div className="lg:col-span-2">
+            <Card className="shadow-xl">
+            <CardHeader className="flex flex-row justify-between items-center">
+                <div>
+                    <CardTitle className="flex items-center gap-2 text-3xl font-bold font-headline text-primary">
+                        <User /> My Profile
+                    </CardTitle>
+                    <CardDescription>View and manage your personal details and donation history.</CardDescription>
+                </div>
+                 <Button onClick={() => setIsEditing(!isEditing)} variant={isEditing ? 'secondary' : 'default'}>
+                    {isEditing ? <Save className="mr-2" /> : <Edit className="mr-2" />}
+                    {isEditing ? 'Save Changes' : 'Edit Profile'}
+                </Button>
+            </CardHeader>
+            <CardContent>
+                <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onProfileSubmit)} className="space-y-6">
+                        <div className="flex items-center gap-6 p-4 border-b">
+                            <Image src={`https://placehold.co/120x120.png`} alt={user.fullName} data-ai-hint="profile person" width={120} height={120} className="rounded-full border-4 border-primary/20 shadow-md" />
+                            <div className="flex-grow">
+                                <FormField control={form.control} name="fullName" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Full Name</FormLabel>
+                                        <FormControl>
+                                            <Input {...field} disabled={!isEditing} className="text-2xl font-bold" />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                                 <div className="flex items-center gap-2 text-muted-foreground mt-2">
+                                    <Mail className="h-4 w-4" /> <span>{user.email}</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4">
+                             <FormField control={form.control} name="age" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Age</FormLabel>
+                                    <FormControl><Input type="number" {...field} disabled={!isEditing} /></FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}/>
+                            <FormField control={form.control} name="gender" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Gender</FormLabel>
+                                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isEditing}>
+                                        <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
+                                        <SelectContent>
+                                            <SelectItem value="Male">Male</SelectItem>
+                                            <SelectItem value="Female">Female</SelectItem>
+                                            <SelectItem value="Other">Other</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    <FormMessage />
+                                </FormItem>
+                            )}/>
+                             <FormField control={form.control} name="bloodGroup" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Blood Group</FormLabel>
+                                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isEditing}>
+                                        <FormControl><SelectTrigger className="font-bold text-red-600"><SelectValue/></SelectTrigger></FormControl>
+                                        <SelectContent>
+                                             {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(group => (
+                                                <SelectItem key={group} value={group}>{group}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <FormMessage />
+                                </FormItem>
+                            )}/>
+                            <FormField control={form.control} name="phone" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Phone Number</FormLabel>
+                                    <FormControl><Input {...field} disabled={!isEditing} /></FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}/>
+                            <FormField control={form.control} name="location" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Location</FormLabel>
+                                    <FormControl><Input {...field} disabled={!isEditing} /></FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}/>
+                             <FormField control={form.control} name="lastDonationDate" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Last Donation Date</FormLabel>
+                                     <Popover>
+                                        <PopoverTrigger asChild>
+                                        <FormControl>
+                                            <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !field.value && "text-muted-foreground")} disabled={!isEditing}>
+                                                <CalendarClock className="mr-2 h-4 w-4" />
+                                                {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                                            </Button>
+                                        </FormControl>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} disabled={(date) => date > new Date() || date < new Date("1950-01-01")} initialFocus/></PopoverContent>
+                                    </Popover>
+                                    <FormMessage />
+                                    {donationAge && !isEditing && <p className="text-sm text-muted-foreground pt-2">{donationAge}</p>}
+                                </FormItem>
+                            )}/>
+                             <div className="md:col-span-2">
+                                <FormField control={form.control} name="message" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Short Bio</FormLabel>
+                                        <FormControl><Textarea {...field} disabled={!isEditing} rows={3} /></FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                             </div>
+                        </div>
+
+                         {isEditing && (
+                            <CardFooter>
+                               <Button type="submit" className="w-full" size="lg">
+                                 <Save className="mr-2" /> Save Profile
+                               </Button>
+                            </CardFooter>
+                        )}
+                    </form>
+                </Form>
+            </CardContent>
+            </Card>
+        </div>
+
+        {/* Security Card */}
+        <div>
+            <Card className="shadow-xl">
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2 font-headline text-primary"><Shield /> Security</CardTitle>
+                    <CardDescription>Manage your account security settings.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                     <Form {...passwordForm}>
+                        <form onSubmit={passwordForm.handleSubmit(onPasswordChange)} className="space-y-4">
+                            <FormField control={passwordForm.control} name="newPassword" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>New Password</FormLabel>
+                                    <FormControl><Input type="password" placeholder="******" {...field} /></FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}/>
+                             <FormField control={passwordForm.control} name="confirmPassword" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Confirm New Password</FormLabel>
+                                    <FormControl><Input type="password" placeholder="******" {...field} /></FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}/>
+                            <Button type="submit" className="w-full"><Lock className="mr-2"/>Change Password</Button>
+                        </form>
+                    </Form>
+                </CardContent>
+                 <CardFooter className="flex-col gap-4">
+                    <Button variant="destructive" className="w-full"><LogOut className="mr-2"/>Log Out</Button>
+                </CardFooter>
+            </Card>
+        </div>
       </div>
     </div>
   );
