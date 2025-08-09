@@ -26,12 +26,14 @@ const translations = {
     saveLifeDesc: 'Coordinate with the recipient and make a life-saving donation. Your contribution is a gift of life.',
     giftOfBloodTitle: 'The Gift of Blood is a Gift of Life',
     giftOfBloodDesc: 'Did you know? A single donation can save up to three lives. Learn more about the impact you can make.',
-    every2Seconds: 'Every 2 Seconds',
-    every2SecondsDesc: 'Someone in the U.S. needs blood.',
-    millionLives: '4.5 Million',
-    millionLivesDesc: 'Americans would die each year without life-saving blood transfusions.',
-    onePint: '1 Pint',
-    onePintDesc: 'From a donation can save up to 3 lives.',
+    annualDemand: '1 Million Bags',
+    annualDemandDesc: 'Annual demand for blood in Bangladesh.',
+    voluntaryDonation: '31% Collection',
+    voluntaryDonationDesc: 'Of blood collected is from voluntary donors.',
+    oneDonation: '1 Donation',
+    oneDonationDesc: 'Can save up to 3 lives.',
+    supportNote: 'If you face any issues with registration or updating data, please contact the Manob Seba Songstha Feni Facebook page.',
+    developerCredit: 'Developer by NAYEM'
   },
   bn: {
     mainHeading: 'রক্তদাতা খুঁজুন',
@@ -51,12 +53,14 @@ const translations = {
     saveLifeDesc: 'গ্রহীতার সাথে সমন্বয় করুন এবং একটি জীবন রক্ষাকারী দান করুন। আপনার অবদান জীবনের একটি উপহার।',
     giftOfBloodTitle: 'রক্তের উপহার জীবনের উপহার',
     giftOfBloodDesc: 'আপনি কি জানেন? একটি মাত্র দানে তিনটি জীবন বাঁচানো যায়। আপনি যে প্রভাব ফেলতে পারেন সে সম্পর্কে আরও জানুন।',
-    every2Seconds: 'প্রতি ২ সেকেন্ডে',
-    every2SecondsDesc: 'যুক্তরাষ্ট্রে কারো রক্তের প্রয়োজন হয়।',
-    millionLives: '৪.৫ মিলিয়ন',
-    millionLivesDesc: 'জীবন রক্ষাকারী রক্ত সঞ্চালন ছাড়া প্রতি বছর আমেরিকানরা মারা যেত।',
-    onePint: '১ পিন্ট',
-    onePintDesc: 'একটি দান থেকে ৩টি জীবন বাঁচানো যায়।',
+    annualDemand: '১০ লক্ষ ব্যাগ',
+    annualDemandDesc: 'বাংলাদেশে প্রতি বছর রক্তের চাহিদা।',
+    voluntaryDonation: '৩১% সংগ্রহ',
+    voluntaryDonationDesc: 'স্বেচ্ছায় রক্তদাতাদের থেকে সংগৃহীত হয়।',
+    oneDonation: '১ টি দান',
+    oneDonationDesc: '৩টি জীবন পর্যন্ত বাঁচাতে পারে।',
+    supportNote: 'নিবন্ধন বা ডেটা আপডেট করতে কোনো সমস্যা হলে, অনুগ্রহ করে মানব সেবা সংস্থা ফেনী ফেসবুক পেজে যোগাযোগ করুন।',
+    developerCredit: 'ডেভেলপার NAYEM'
   }
 };
 
@@ -151,30 +155,36 @@ export default function Home() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <Droplets className="text-primary" /> {t.every2Seconds}
+                    <Droplets className="text-primary" /> {t.annualDemand}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p>{t.every2SecondsDesc}</p>
+                  <p>{t.annualDemandDesc}</p>
                 </CardContent>
               </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle>{t.millionLives}</CardTitle>
+                  <CardTitle>{t.voluntaryDonation}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p>{t.millionLivesDesc}</p>
+                  <p>{t.voluntaryDonationDesc}</p>
                 </CardContent>
               </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle>{t.onePint}</CardTitle>
+                  <CardTitle>{t.oneDonation}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p>{t.onePintDesc}</p>
+                  <p>{t.oneDonationDesc}</p>
                 </CardContent>
               </Card>
             </div>
+          </div>
+        </section>
+        <section className="w-full py-12 md:py-24">
+          <div className="container text-center">
+            <p className="text-muted-foreground">{t.supportNote}</p>
+            <p className="text-sm text-muted-foreground mt-4">{t.developerCredit}</p>
           </div>
         </section>
       </main>
