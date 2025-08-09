@@ -1,6 +1,7 @@
 import { RegisterForm } from "@/components/register-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import Image from "next/image";
+import Link from "next/link";
 
 export default function RegisterPage() {
   return (
@@ -29,7 +30,14 @@ export default function RegisterPage() {
             </CardContent>
           </div>
         </Card>
-        <p className="text-center text-red-600 font-semibold mt-8">developed by NAYEM</p>
+        <div className="text-center mt-8 space-y-2">
+            <p className="text-muted-foreground text-base">
+                আপনার নিবন্ধন করতে বা ডেট আপডেট করতে যদি কোন সমস্যা হয় তাহলে মানব সেবা সংস্থা ফেনীর ফেসবুক পেজে যোগাযোগ করুন।
+            </p>
+            <p className="text-sm font-semibold text-red-600">
+                Developer by NAYEM
+            </p>
+        </div>
       </div>
     </div>
   );
