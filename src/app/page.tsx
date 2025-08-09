@@ -259,12 +259,10 @@ export default function Home() {
             <p className="text-muted-foreground text-base">
               আপনার নিবন্ধন করতে বা ডেট আপডেট করতে যদি কোন সমস্যা হয় তাহলে মানব সেবা সংস্থা ফেনীর ফেসবুক পেজে যোগাযোগ করুন।
             </p>
-            <p className="text-sm font-semibold mt-4"><span className="text-red-600">Developer by NAYEM</span></p>
+            <p className="text-sm font-semibold mt-4 text-red-600">Developer by NAYEM</p>
           </div>
         </section>
       </main>
     </div>
   );
 }
-
-    
