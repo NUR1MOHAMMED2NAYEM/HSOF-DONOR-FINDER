@@ -10,35 +10,29 @@ export default function Home() {
       <main className="flex-1">
         <section className="w-full py-12 md:py-24 lg:py-32 xl:py-48 bg-primary/10">
           <div className="container px-4 md:px-6">
-            <div className="grid gap-6 lg:grid-cols-[1fr_400px] lg:gap-12 xl:grid-cols-[1fr_600px]">
-              <div className="flex flex-col justify-center space-y-4">
-                <div className="space-y-2">
-                  <h1 className="text-4xl font-bold tracking-tighter sm:text-5xl xl:text-6xl/none text-primary font-headline">
-                    Connect. Donate. Save Lives.
-                  </h1>
-                  <p className="max-w-[600px] text-muted-foreground md:text-xl">
-                    Lifeline Connect is a bridge between voluntary blood donors
-                    and those in urgent need. Join our community and be a hero
-                    today.
-                  </p>
-                </div>
-                <div className="flex flex-col gap-2 min-[400px]:flex-row">
-                  <Button asChild size="lg" className="bg-accent hover:bg-accent/90">
-                    <Link href="/find-donor">Find a Donor</Link>
-                  </Button>
-                  <Button asChild size="lg" variant="secondary">
-                    <Link href="/register">Become a Donor</Link>
-                  </Button>
-                </div>
+            <div className="flex flex-col items-center space-y-4 text-center">
+              <div className="space-y-2">
+                <h1 className="text-5xl font-bold tracking-tighter sm:text-6xl xl:text-7xl/none text-primary font-headline">
+                  রক্তদাতা খুঁজুন
+                </h1>
+                <p className="text-lg text-muted-foreground md:text-xl">
+                  একটি রক্তদাতা অনুসন্ধান প্ল্যাটফর্ম
+                </p>
+                <h2 className="text-4xl font-bold tracking-tighter sm:text-5xl text-primary pt-4">
+                  মানব সেবা সংস্থা ফেনী
+                </h2>
+                <p className="max-w-[600px] text-muted-foreground md:text-xl pt-2">
+                  আপনার প্রয়োজনীয় রক্তদাতা খুঁজে নিন অথবা নিজে রক্তদাতা হিসেবে নিবন্ধন করুন।
+                </p>
               </div>
-              <Image
-                src="https://placehold.co/600x400.png"
-                width="600"
-                height="400"
-                alt="Hero"
-                data-ai-hint="blood donation hands"
-                className="mx-auto aspect-video overflow-hidden rounded-xl object-cover sm:w-full lg:order-last lg:aspect-square"
-              />
+              <div className="flex flex-col gap-2 min-[400px]:flex-row pt-6">
+                <Button asChild size="lg" className="bg-accent hover:bg-accent/90">
+                  <Link href="/find-donor">Find a Donor</Link>
+                </Button>
+                <Button asChild size="lg" variant="secondary">
+                  <Link href="/register">Become a Donor</Link>
+                </Button>
+              </div>
             </div>
           </div>
         </section>
