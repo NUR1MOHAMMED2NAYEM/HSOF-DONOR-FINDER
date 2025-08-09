@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -77,7 +78,7 @@ export function RegisterForm() {
                 <FormItem>
                 <FormLabel>Full Name</FormLabel>
                 <FormControl>
-                    <Input placeholder="John Doe" {...field} />
+                    <Input placeholder="NAME" {...field} />
                 </FormControl>
                 <FormMessage />
                 </FormItem>
