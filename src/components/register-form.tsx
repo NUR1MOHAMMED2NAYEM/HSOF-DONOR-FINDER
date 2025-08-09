@@ -165,7 +165,7 @@ export function RegisterForm() {
                 <FormItem>
                 <FormLabel>City, State</FormLabel>
                 <FormControl>
-                    <Input placeholder="New York, NY" {...field} />
+                    <Input placeholder="FENI DHAKA" {...field} />
                 </FormControl>
                 <FormMessage />
                 </FormItem>
