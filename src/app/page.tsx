@@ -180,7 +180,7 @@ export default function Home() {
         <section className="w-full py-12 md:py-24">
           <div className="container text-center">
             <p className="text-muted-foreground text-base">
-                If you face any issues with registration or updating data, please contact the <span className="text-green-600 font-semibold">Manob Seba Songstha Feni</span> Facebook page.
+              আপনার নিবন্ধন করতে বা ডেট আপডেট করতে যদি কোন সমস্যা হয় তাহলে মানব সেবা সংস্থা ফেনীর ফেসবুক পেজে যোগাযোগ করুন।
             </p>
             <p className="text-sm text-red-600 font-semibold mt-4">Developer by NAYEM</p>
           </div>
