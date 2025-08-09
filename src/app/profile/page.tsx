@@ -17,7 +17,7 @@ import { calculateDonationAge } from '@/app/actions';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Loader2 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
@@ -46,7 +46,7 @@ const profileFormSchema = z.object({
   phone: z.string().regex(/^(01\d{9}|\+8801\d{9})$/, 'Invalid Bangladeshi phone number. Use 01XXXXXXXXX or +8801XXXXXXXXX.'),
   location: z.string().min(2, 'Location is required.'),
   lastDonationDate: z.date({ required_error: 'Last donation date is required.' }),
-  message: z.string().max(200, 'Message cannot exceed 200 characters.').optional(),
+  message: z.string().max(200, 'Message cannot exceed 200 characters.').optional().default(''),
 });
 
 const passwordFormSchema = z.object({
@@ -57,28 +57,64 @@ const passwordFormSchema = z.object({
     path: ["confirmPassword"],
 });
 
+// Default values to initialize the form, preventing uncontrolled-to-controlled warnings
+const defaultFormValues = {
+  fullName: '',
+  age: 18,
+  gender: 'Male' as const,
+  bloodGroup: 'A+' as const,
+  phone: '',
+  location: '',
+  lastDonationDate: new Date(),
+  message: '',
+};
 
 export default function ProfilePage() {
   const [user, setUser] = useState<Donor | null>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false); // Should be replaced with actual auth state
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
   const [donationAge, setDonationAge] = useState('');
   const { toast } = useToast();
   const router = useRouter();
 
+  const form = useForm<z.infer<typeof profileFormSchema>>({
+    resolver: zodResolver(profileFormSchema),
+    defaultValues: defaultFormValues,
+  });
+  
+  const passwordForm = useForm<z.infer<typeof passwordFormSchema>>({
+    resolver: zodResolver(passwordFormSchema),
+    defaultValues: { newPassword: "", confirmPassword: "" },
+  });
+
   // In a real app, you would use a hook to get the current user from Firebase Auth
   useEffect(() => {
-    // This is a mock authentication check.
+    // This is a mock authentication check and data fetch.
     // Replace with your actual Firebase logic.
-    const authUser = mockUser; // Simulate getting logged-in user
-    if (authUser) {
-        setUser(authUser);
-        setIsAuthenticated(true);
-    } else {
-        setIsAuthenticated(false);
-        // router.push('/login');
+    const fetchUserData = async () => {
+      setIsLoading(true);
+      // Simulate API call
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      const authUser = mockUser; // Simulate getting logged-in user
+      
+      if (authUser) {
+          setUser(authUser);
+          setIsAuthenticated(true);
+          // Pre-fill the form with fetched data
+          form.reset({
+            ...authUser,
+            lastDonationDate: new Date(authUser.lastDonationDate),
+            message: authUser.message || '', // Ensure message is not undefined
+          });
+      } else {
+          setIsAuthenticated(false);
+      }
+      setIsLoading(false);
     }
-  }, [router]);
+    
+    fetchUserData();
+  }, [router, form]);
 
   useEffect(() => {
     async function getDonationAge() {
@@ -90,28 +126,14 @@ export default function ProfilePage() {
     getDonationAge();
   }, [user?.lastDonationDate]);
 
-
-  const form = useForm<z.infer<typeof profileFormSchema>>({
-    resolver: zodResolver(profileFormSchema),
-    defaultValues: user ? {
-        ...user,
-        lastDonationDate: new Date(user.lastDonationDate),
-    } : undefined,
-  });
-  
-  const passwordForm = useForm<z.infer<typeof passwordFormSchema>>({
-    resolver: zodResolver(passwordFormSchema),
-    defaultValues: { newPassword: "", confirmPassword: "" },
-  });
-
-  useEffect(() => {
-    if (user) {
-      form.reset({
-        ...user,
-        lastDonationDate: new Date(user.lastDonationDate),
-      });
-    }
-  }, [user, form]);
+  if (isLoading) {
+    return (
+      <div className="container flex items-center justify-center py-24">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        <p className="ml-4 text-lg">Loading your profile...</p>
+      </div>
+    );
+  }
   
   if (!isAuthenticated) {
      return (
@@ -143,13 +165,15 @@ export default function ProfilePage() {
   }
 
   if (!user) {
-    return <div>Loading profile...</div>; // Or a skeleton loader
+    // This case should ideally not be reached if loading and auth checks are correct
+    return <div>Could not load profile. Please try again.</div>; 
   }
 
   const onProfileSubmit = (values: z.infer<typeof profileFormSchema>) => {
     console.log('Updating profile...', values);
     // Here you would call a Firebase Firestore update function
-    setUser(prev => ({...prev!, ...values, lastDonationDate: format(values.lastDonationDate, 'yyyy-MM-dd')}));
+    const updatedUser = { ...user, ...values, lastDonationDate: format(values.lastDonationDate, 'yyyy-MM-dd')};
+    setUser(updatedUser);
     toast({ title: 'Profile Updated!', description: 'Your information has been saved successfully.' });
     setIsEditing(false);
   };
@@ -217,7 +241,7 @@ export default function ProfilePage() {
                             <FormField control={form.control} name="gender" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>Gender</FormLabel>
-                                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isEditing}>
+                                    <Select onValueChange={field.onChange} value={field.value} disabled={!isEditing}>
                                         <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
                                         <SelectContent>
                                             <SelectItem value="Male">Male</SelectItem>
@@ -231,7 +255,7 @@ export default function ProfilePage() {
                              <FormField control={form.control} name="bloodGroup" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>Blood Group</FormLabel>
-                                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isEditing}>
+                                    <Select onValueChange={field.onChange} value={field.value} disabled={!isEditing}>
                                         <FormControl><SelectTrigger className="font-bold text-red-600"><SelectValue/></SelectTrigger></FormControl>
                                         <SelectContent>
                                              {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(group => (
@@ -278,7 +302,7 @@ export default function ProfilePage() {
                                 <FormField control={form.control} name="message" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Short Bio</FormLabel>
-                                        <FormControl><Textarea {...field} disabled={!isEditing} rows={3} /></FormControl>
+                                        <FormControl><Textarea {...field} placeholder="A short bio about yourself..." disabled={!isEditing} rows={3} /></FormControl>
                                         <FormMessage />
                                     </FormItem>
                                 )}/>
@@ -287,7 +311,7 @@ export default function ProfilePage() {
 
                          {isEditing && (
                             <CardFooter>
-                               <Button type="submit" className="w-full" size="lg">
+                               <Button type="submit" className="w-full" size="lg" disabled={form.formState.isSubmitting}>
                                  <Save className="mr-2" /> Save Profile
                                </Button>
                             </CardFooter>
@@ -322,7 +346,7 @@ export default function ProfilePage() {
                                     <FormMessage />
                                 </FormItem>
                             )}/>
-                            <Button type="submit" className="w-full"><Lock className="mr-2"/>Change Password</Button>
+                            <Button type="submit" className="w-full" disabled={passwordForm.formState.isSubmitting}><Lock className="mr-2"/>Change Password</Button>
                         </form>
                     </Form>
                 </CardContent>
@@ -335,3 +359,5 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+    
