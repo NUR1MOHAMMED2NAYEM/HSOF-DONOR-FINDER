@@ -12,7 +12,6 @@ const translations = {
   en: {
     mainHeading: 'Find a Blood Donor',
     subheading: 'A blood donor search platform',
-    organization: 'Manab Seba Sangstha Feni',
     description: 'Find your required blood donor or register yourself as a donor.',
     findDonor: 'Find a Donor',
     becomeDonor: 'Become a Donor',
@@ -44,7 +43,6 @@ const translations = {
   bn: {
     mainHeading: 'রক্তদাতা খুঁজুন',
     subheading: 'একটি রক্তদাতা অনুসন্ধান প্ল্যাটফর্ম',
-    organization: 'মানব সেবা সংস্থা ফেনী',
     description: 'আপনার প্রয়োজনীয় রক্তদাতা খুঁজে নিন অথবা নিজে রক্তদাতা হিসেবে নিবন্ধন করুন।',
     findDonor: 'দাতা খুঁজুন',
     becomeDonor: 'দাতা হন',
@@ -115,7 +113,7 @@ export default function Home() {
                   {t.subheading}
                 </p>
                 <h2 className="text-4xl font-bold tracking-tighter sm:text-5xl text-primary pt-4">
-                  {t.organization}
+                  HSOF BLOOD DONOR & FINDER
                 </h2>
                 <p className="max-w-[600px] text-muted-foreground md:text-xl pt-2">
                   {t.description}

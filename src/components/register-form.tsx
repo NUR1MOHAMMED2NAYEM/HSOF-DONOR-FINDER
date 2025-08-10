@@ -171,9 +171,14 @@ export function RegisterForm() {
                     </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                    {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(group => (
-                        <SelectItem key={group} value={group}>{group}</SelectItem>
-                    ))}
+                    <SelectItem value="A+">A+</SelectItem>
+                    <SelectItem value="A-">A-</SelectItem>
+                    <SelectItem value="B+">B+</SelectItem>
+                    <SelectItem value="B-">B-</SelectItem>
+                    <SelectItem value="AB+">AB+</SelectItem>
+                    <SelectItem value="AB-">AB-</SelectItem>
+                    <SelectItem value="O+">O+</SelectItem>
+                    <SelectItem value="O-">O-</SelectItem>
                     </SelectContent>
                 </Select>
                 <FormMessage />
@@ -195,14 +200,14 @@ export function RegisterForm() {
                 </FormItem>
             )}
             />
-            <FormField
+             <FormField
             control={form.control}
-            name="location"
+            name="email"
             render={({ field }) => (
                 <FormItem>
-                <FormLabel>City, State</FormLabel>
+                <FormLabel>Email</FormLabel>
                 <FormControl>
-                    <Input placeholder="FENI DHAKA" {...field} />
+                    <Input type="email" placeholder="you@example.com" {...field} />
                 </FormControl>
                 <FormMessage />
                 </FormItem>
@@ -211,91 +216,87 @@ export function RegisterForm() {
         </div>
          <FormField
           control={form.control}
-          name="lastDonationDate"
+          name="location"
           render={({ field }) => (
-            <FormItem className="flex flex-col">
-              <FormLabel>Last Donation Date</FormLabel>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <FormControl>
-                    <Button
-                      variant={"outline"}
-                      className={cn(
-                        "w-full pl-3 text-left font-normal",
-                        !field.value && "text-muted-foreground"
-                      )}
-                    >
-                      {field.value ? (
-                        format(field.value, "PPP")
-                      ) : (
-                        <span>Pick a date</span>
-                      )}
-                      <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                    </Button>
-                  </FormControl>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar
-                    mode="single"
-                    selected={field.value}
-                    onSelect={field.onChange}
-                    disabled={(date) =>
-                      date > new Date() || date < new Date("1950-01-01")
-                    }
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
+            <FormItem>
+              <FormLabel>Location</FormLabel>
+              <FormControl>
+                <Input placeholder="e.g., Dhaka, Bangladesh" {...field} />
+              </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
         <FormField
             control={form.control}
-            name="email"
+            name="lastDonationDate"
             render={({ field }) => (
-                <FormItem>
-                <FormLabel>Email Address</FormLabel>
-                <FormControl>
-                    <Input type="email" placeholder="you@example.com" {...field} />
-                </FormControl>
-                <FormMessage />
-                </FormItem>
-            )}
-        />
-        <FormField
-            control={form.control}
-            name="password"
-            render={({ field }) => (
-                <FormItem>
-                <FormLabel>Password</FormLabel>
-                <FormControl>
-                    <Input type="password" placeholder="******" {...field} />
-                </FormControl>
-                <FormMessage />
-                </FormItem>
-            )}
-        />
-        <FormField
-            control={form.control}
-            name="message"
-            render={({ field }) => (
-                <FormItem>
-                <FormLabel>Short Message (Optional)</FormLabel>
-                <FormControl>
-                    <Textarea
-                    placeholder="আমি একজন রক্তদাতা হিসেবে নিবন্ধিত হতে পেরে গর্বিত—কারও জীবনে হাসি ফিরিয়ে দিতে প্রস্তুত ❤️"
-                    className="resize-none"
-                    {...field}
+                <FormItem className="flex flex-col">
+                <FormLabel>Last Donation Date</FormLabel>
+                <Popover>
+                    <PopoverTrigger asChild>
+                    <FormControl>
+                        <Button
+                        variant={"outline"}
+                        className={cn(
+                            "w-full pl-3 text-left font-normal",
+                            !field.value && "text-muted-foreground"
+                        )}
+                        >
+                        {field.value ? (
+                            format(field.value, "PPP")
+                        ) : (
+                            <span>Pick a date</span>
+                        )}
+                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        </Button>
+                    </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                        mode="single"
+                        selected={field.value}
+                        onSelect={field.onChange}
+                        disabled={(date) =>
+                        date > new Date() || date < new Date("1900-01-01")
+                        }
+                        initialFocus
                     />
-                </FormControl>
+                    </PopoverContent>
+                </Popover>
                 <FormMessage />
                 </FormItem>
             )}
+        />
+         <FormField
+          control={form.control}
+          name="message"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Short Bio (Optional)</FormLabel>
+              <FormControl>
+                <Textarea placeholder="Tell us a little about yourself..." {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+         <FormField
+          control={form.control}
+          name="password"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Password</FormLabel>
+              <FormControl>
+                <Input type="password" placeholder="******" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
         />
         <Button type="submit" size="lg" className="w-full bg-accent hover:bg-accent/90" disabled={form.formState.isSubmitting}>
-          {form.formState.isSubmitting ? <Loader2 className="animate-spin" /> : <UserPlus className="mr-2 h-5 w-5" />}
-          {form.formState.isSubmitting ? 'Registering...' : 'Register Now'}
+          {form.formState.isSubmitting ? <Loader2 className="animate-spin" /> : <UserPlus />}
+          {form.formState.isSubmitting ? 'Registering...' : 'Register as a Donor'}
         </Button>
       </form>
     </Form>
