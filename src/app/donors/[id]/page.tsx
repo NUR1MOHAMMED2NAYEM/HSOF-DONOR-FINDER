@@ -14,7 +14,8 @@ async function getDonorById(id: string): Promise<Donor | undefined> {
   return mockDonors.find(donor => donor.id === id);
 }
 
-export default async function DonorProfilePage({ params: { id } }: { params: { id: string } }) {
+export default async function DonorProfilePage({ params }: { params: { id: string } }) {
+  const { id } = params;
   const donor = await getDonorById(id);
 
   if (!donor) {
