@@ -221,7 +221,7 @@ export function RegisterForm() {
             <FormItem>
               <FormLabel>Location</FormLabel>
               <FormControl>
-                <Input placeholder="e.g., Dhaka, Bangladesh" {...field} />
+                <Input placeholder="FENI" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
