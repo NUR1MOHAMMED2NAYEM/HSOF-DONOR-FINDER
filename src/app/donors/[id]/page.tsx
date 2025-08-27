@@ -1,5 +1,4 @@
 import { notFound } from 'next/navigation';
-import { mockDonors } from '@/lib/mock-data';
 import type { Donor } from '@/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -7,11 +6,23 @@ import { Button } from '@/components/ui/button';
 import { Droplets, LocateIcon, Phone, User, Siren, CalendarClock, MessageSquare, Mail, MapPin } from 'lucide-react';
 import { highlightUrgentRequest, calculateDonationAge } from '@/app/actions';
 import Image from 'next/image';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 // This is a server component, so we can fetch data and call server actions here
 async function getDonorById(id: string): Promise<Donor | undefined> {
-  // In a real app, this would be a database call
-  return mockDonors.find(donor => donor.id === id);
+  const docRef = doc(db, 'users', id);
+  const docSnap = await getDoc(docRef);
+
+  if (!docSnap.exists()) {
+    return undefined;
+  }
+
+  const data = docSnap.data();
+  return {
+    id: docSnap.id,
+    ...data,
+  } as Donor;
 }
 
 export default async function DonorProfilePage({ params }: { params: { id: string } }) {
