@@ -7,6 +7,8 @@ import { Droplets, HeartHandshake, Search, UserPlus, Users, PhoneCall, Heart } f
 import Link from 'next/link';
 import { useLanguage } from '@/context/language-context';
 import { useState, useEffect } from 'react';
+import { db } from '@/lib/firebase';
+import { collection, getDocs } from 'firebase/firestore';
 
 const translations = {
   en: {
@@ -81,6 +83,12 @@ const Counter = ({ to, duration = 1500 }: { to: number, duration?: number }) => 
     const end = to;
     if (start === end) return;
 
+    // Avoid division by zero
+    if (end === 0) {
+      setCount(0);
+      return;
+    }
+
     const incrementTime = (duration / end);
     const timer = setInterval(() => {
       start += 1;
@@ -98,6 +106,17 @@ const Counter = ({ to, duration = 1500 }: { to: number, duration?: number }) => 
 export default function Home() {
   const { language } = useLanguage();
   const t = translations[language];
+  const [donorCount, setDonorCount] = useState(0);
+
+  useEffect(() => {
+    const fetchDonors = async () => {
+      const usersCollection = collection(db, "users");
+      const querySnapshot = await getDocs(usersCollection);
+      setDonorCount(querySnapshot.size);
+    };
+
+    fetchDonors();
+  }, []);
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -149,7 +168,7 @@ export default function Home() {
                   <Users className="h-12 w-12 mx-auto text-primary" />
                 </CardHeader>
                 <CardContent>
-                  <p className="text-4xl font-bold text-primary"><Counter to={1250} /></p>
+                  <p className="text-4xl font-bold text-primary"><Counter to={donorCount} /></p>
                   <p className="text-muted-foreground mt-2">{t.registeredDonors}</p>
                 </CardContent>
               </Card>
