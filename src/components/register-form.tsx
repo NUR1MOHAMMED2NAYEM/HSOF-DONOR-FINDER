@@ -301,7 +301,7 @@ export function RegisterForm() {
           )}
         />
         <Button type="submit" size="lg" className="w-full bg-accent hover:bg-accent/90" disabled={form.formState.isSubmitting}>
-          {form.formState.isSubmitting ? <Loader2 className="animate-spin" /> : <UserPlus />}
+          {form.formState.isSubmitting ? <Loader2 className="animate-spin mr-2" /> : <UserPlus className="mr-2" />}
           {form.formState.isSubmitting ? 'Registering...' : 'Register as a Donor'}
         </Button>
       </form>
