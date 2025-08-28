@@ -46,7 +46,13 @@ export default async function DonorProfilePage({ params }: { params: { id: strin
       <Card className="max-w-4xl mx-auto shadow-xl overflow-hidden">
         <div className="bg-primary/10 p-6 md:p-8">
             <div className="flex flex-col md:flex-row items-center gap-6">
-                <Image src={`https://placehold.co/150x150.png`} alt={donor.fullName} data-ai-hint="profile person" width={150} height={150} className="rounded-full border-4 border-background shadow-lg" />
+                <Image 
+                    src={donor.photoURL || `https://placehold.co/150x150.png`} 
+                    alt={donor.fullName} data-ai-hint="profile person" 
+                    width={150} 
+                    height={150} 
+                    className="rounded-full border-4 border-background shadow-lg object-cover" 
+                />
                 <div className="text-center md:text-left">
                     {isUrgent && <Badge variant="destructive" className="mb-2 flex items-center gap-1 w-fit mx-auto md:mx-0"><Siren className="h-4 w-4" /> Urgent Request</Badge>}
                     <CardTitle className="text-4xl font-headline text-primary">{donor.fullName}</CardTitle>

@@ -79,6 +79,7 @@ export function RegisterForm() {
         bloodGroup: values.bloodGroup,
         phone: values.phone,
         email: values.email,
+        photoURL: user.photoURL || '',
         location: values.location,
         lastDonationDate: format(values.lastDonationDate, 'yyyy-MM-dd'),
         message: values.message || '',

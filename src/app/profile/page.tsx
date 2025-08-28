@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
-import { User, Edit, Save, ArrowLeft, Shield, Mail, Lock, LogOut } from 'lucide-react';
+import { User, Edit, Save, ArrowLeft, Shield, Mail, Lock, LogOut, Camera } from 'lucide-react';
 import { calculateDonationAge } from '@/app/actions';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -23,9 +23,10 @@ import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import type { Donor } from '@/types';
-import { auth, db } from '@/lib/firebase';
+import { auth, db, storage } from '@/lib/firebase';
 import { onAuthStateChanged, updatePassword, signOut, reauthenticateWithCredential, EmailAuthProvider } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { CalendarClock } from 'lucide-react';
 
 const profileFormSchema = z.object({
@@ -67,6 +68,8 @@ export default function ProfilePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
   const [donationAge, setDonationAge] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const router = useRouter();
 
@@ -119,6 +122,30 @@ export default function ProfilePage() {
     getDonationAge();
   }, [donorData?.lastDonationDate]);
 
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !user) return;
+
+    setIsUploading(true);
+    const storageRef = ref(storage, `profile-pictures/${user.uid}`);
+    
+    try {
+      await uploadBytes(storageRef, file);
+      const photoURL = await getDownloadURL(storageRef);
+      
+      const userDocRef = doc(db, 'users', user.uid);
+      await setDoc(userDocRef, { photoURL }, { merge: true });
+      
+      setDonorData(prev => prev ? { ...prev, photoURL } : null);
+      toast({ title: 'Success!', description: 'Profile picture updated.' });
+
+    } catch (error: any) {
+        toast({ title: 'Upload Failed', description: error.message, variant: 'destructive' });
+    } finally {
+        setIsUploading(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="container flex items-center justify-center py-24">
@@ -167,7 +194,7 @@ export default function ProfilePage() {
         };
         await setDoc(userDocRef, updatedData, { merge: true });
         
-        setDonorData(prev => prev ? { ...prev, ...updatedData } : null);
+        setDonorData(prev => prev ? { ...prev, ...updatedData, lastDonationDate: format(values.lastDonationDate, 'yyyy-MM-dd') } : null);
         toast({ title: 'Profile Updated!', description: 'Your information has been saved successfully.' });
         setIsEditing(false);
     } catch(error: any) {
@@ -226,7 +253,27 @@ export default function ProfilePage() {
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onProfileSubmit)} className="space-y-6">
                         <div className="flex items-center gap-6 p-4 border-b">
-                            <Image src={`https://placehold.co/120x120.png`} alt={donorData.fullName} data-ai-hint="profile person" width={120} height={120} className="rounded-full border-4 border-primary/20 shadow-md" />
+                            <div className="relative">
+                                <Image 
+                                    src={donorData.photoURL || `https://placehold.co/120x120.png`} 
+                                    alt={donorData.fullName} 
+                                    data-ai-hint="profile person" 
+                                    width={120} 
+                                    height={120} 
+                                    className="rounded-full border-4 border-primary/20 shadow-md object-cover" 
+                                />
+                                <input type="file" ref={fileInputRef} onChange={handleImageUpload} accept="image/*" className="hidden" />
+                                <Button 
+                                    type="button"
+                                    size="icon"
+                                    className="absolute bottom-0 right-0 rounded-full"
+                                    onClick={() => fileInputRef.current?.click()}
+                                    disabled={isUploading}
+                                >
+                                    {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
+                                </Button>
+                            </div>
+
                             <div className="flex-grow">
                                 <FormField control={form.control} name="fullName" render={({ field }) => (
                                     <FormItem>
@@ -341,7 +388,7 @@ export default function ProfilePage() {
             <Card className="shadow-xl">
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2 font-headline text-primary"><Shield /> Security</CardTitle>
-                    <CardDescription>Manage your account security settings.</CardDescription>
+                    <CardDescription>Manage your account security settings.</Card-Description>
                 </CardHeader>
                 <CardContent>
                      <Form {...passwordForm}>
@@ -369,7 +416,7 @@ export default function ProfilePage() {
                             )}/>
                             <Button type="submit" className="w-full" disabled={passwordForm.formState.isSubmitting}>
                                 {passwordForm.formState.isSubmitting ? <Loader2 className="animate-spin" /> : <Lock className="mr-2"/>}
-                                {passwordForm.formState.isSubmitting ? 'Changing...' : 'Change Password'}
+                                {password-form.formState.isSubmitting ? 'Changing...' : 'Change Password'}
                             </Button>
                         </form>
                     </Form>

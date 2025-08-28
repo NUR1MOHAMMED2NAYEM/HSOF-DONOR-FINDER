@@ -98,6 +98,7 @@ export function LoginForm() {
             const newUserDoc = {
                 fullName: user.displayName || 'New User',
                 email: user.email || '',
+                photoURL: user.photoURL || '',
                 age: 18, 
                 gender: 'Other' as const,
                 bloodGroup: 'A+' as const, 

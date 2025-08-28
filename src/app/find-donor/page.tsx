@@ -22,6 +22,7 @@ async function getDonors(): Promise<Donor[]> {
       location: data.location || '',
       lastDonationDate: data.lastDonationDate || '',
       message: data.message || '',
+      photoURL: data.photoURL || '',
     } as Donor;
   });
 
