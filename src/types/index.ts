@@ -11,6 +11,7 @@ export type Donor = {
   lastDonationDate: string; // YYYY-MM-DD
   message: string;
   photoURL?: string;
+  donationCount: number;
 };
 
 // This can represent the user data stored in Firestore.

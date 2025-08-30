@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
-import { User, Edit, Save, ArrowLeft, Shield, Mail, Lock, LogOut, Camera } from 'lucide-react';
+import { User, Edit, Save, ArrowLeft, Shield, Mail, Lock, LogOut, Camera, Heart } from 'lucide-react';
 import { calculateDonationAge } from '@/app/actions';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -37,6 +37,7 @@ const profileFormSchema = z.object({
   location: z.string().min(2, 'Location is required.'),
   lastDonationDate: z.date({ required_error: 'Last donation date is required.' }),
   message: z.string().max(200, 'Message cannot exceed 200 characters.').optional().default(''),
+  donationCount: z.coerce.number().min(0, "Donation count can't be negative."),
 });
 
 const passwordFormSchema = z.object({
@@ -59,6 +60,7 @@ const defaultFormValues = {
   location: '',
   lastDonationDate: new Date(),
   message: '',
+  donationCount: 0,
 };
 
 export default function ProfilePage() {
@@ -97,6 +99,7 @@ export default function ProfilePage() {
             ...data,
             lastDonationDate: new Date(data.lastDonationDate),
             message: data.message || '',
+            donationCount: data.donationCount || 0,
           });
         } else {
            toast({ title: "Error", description: "Could not find your profile data.", variant: "destructive" });
@@ -377,6 +380,13 @@ export default function ProfilePage() {
                                     {donationAge && !isEditing && <p className="text-sm text-muted-foreground pt-2">{donationAge}</p>}
                                 </FormItem>
                             )}/>
+                            <FormField control={form.control} name="donationCount" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Total Donations</FormLabel>
+                                    <FormControl><Input type="number" {...field} disabled={!isEditing} /></FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}/>
                              <div className="md:col-span-2">
                                 <FormField control={form.control} name="message" render={({ field }) => (
                                     <FormItem>
@@ -435,7 +445,7 @@ export default function ProfilePage() {
                             )}/>
                             <Button type="submit" className="w-full" disabled={passwordForm.formState.isSubmitting}>
                                 {passwordForm.formState.isSubmitting ? <Loader2 className="animate-spin" /> : <Lock className="mr-2"/>}
-                                {password-form.formState.isSubmitting ? 'Changing...' : 'Change Password'}
+                                {passwordForm.formState.isSubmitting ? 'Changing...' : 'Change Password'}
                             </Button>
                         </form>
                     </Form>

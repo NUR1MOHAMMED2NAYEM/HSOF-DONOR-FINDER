@@ -1,9 +1,10 @@
+
 import { notFound } from 'next/navigation';
 import type { Donor } from '@/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Droplets, LocateIcon, Phone, User, Siren, CalendarClock, MessageSquare, Mail, MapPin } from 'lucide-react';
+import { Droplets, LocateIcon, Phone, User, Siren, CalendarClock, MessageSquare, Mail, MapPin, Heart } from 'lucide-react';
 import { highlightUrgentRequest, calculateDonationAge } from '@/app/actions';
 import Image from 'next/image';
 import { doc, getDoc } from 'firebase/firestore';
@@ -78,6 +79,10 @@ export default async function DonorProfilePage({ params }: { params: { id: strin
                  <div className="flex items-center gap-3">
                     <MapPin className="h-5 w-5 text-muted-foreground" />
                     <span>{donor.location}</span>
+                </div>
+                <div className="flex items-center gap-3">
+                    <Heart className="h-5 w-5 text-muted-foreground" />
+                    <span>Donated {donor.donationCount || 0} times</span>
                 </div>
                 {donor.message && (
                     <div className="flex items-start gap-3 pt-4">

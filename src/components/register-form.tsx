@@ -22,12 +22,16 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { UserPlus, Loader2 } from 'lucide-react';
+import { UserPlus, Loader2, CalendarClock } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { auth, db } from '@/lib/firebase';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { useState } from 'react';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
+import { Calendar } from './ui/calendar';
 
 const formSchema = z.object({
   fullName: z.string().min(2, 'Full name must be at least 2 characters.'),
@@ -36,6 +40,9 @@ const formSchema = z.object({
   bloodGroup: z.enum(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']),
   password: z.string().min(6, 'Password must be at least 6 characters.'),
   profilePic: z.any().refine(file => file?.[0], "Profile picture is required."),
+  age: z.coerce.number().min(18, 'You must be at least 18 years old.').max(65, 'You must be at most 65 years old.'),
+  lastDonationDate: z.date({ required_error: 'Last donation date is required.' }),
+  donationCount: z.coerce.number().min(0, "Donation count can't be negative.").optional().default(0),
 });
 
 export function RegisterForm() {
@@ -52,6 +59,9 @@ export function RegisterForm() {
       password: '',
       bloodGroup: 'A+',
       profilePic: undefined,
+      age: 18,
+      lastDonationDate: new Date(),
+      donationCount: 0,
     },
   });
 
@@ -99,12 +109,12 @@ export function RegisterForm() {
         email: values.email,
         phone: values.phone,
         bloodGroup: values.bloodGroup,
-        photoURL: photoURL, // Save the Cloudinary URL
-        // Adding fields to match Donor type to avoid issues on other pages
-        age: 18,
-        gender: 'Other' as const,
-        location: 'Not specified',
-        lastDonationDate: new Date().toISOString().split('T')[0],
+        photoURL: photoURL,
+        age: values.age,
+        gender: 'Other' as const, // Default gender, can be changed in profile
+        location: 'Not specified', // Can be updated in profile
+        lastDonationDate: format(values.lastDonationDate, 'yyyy-MM-dd'),
+        donationCount: values.donationCount,
         message: 'Newly registered user.',
       };
 
@@ -209,6 +219,39 @@ export function RegisterForm() {
               )}
             />
         </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <FormField control={form.control} name="age" render={({ field }) => (
+              <FormItem>
+                  <FormLabel>Age</FormLabel>
+                  <FormControl><Input type="number" placeholder="e.g. 25" {...field} /></FormControl>
+                  <FormMessage />
+              </FormItem>
+          )}/>
+          <FormField control={form.control} name="donationCount" render={({ field }) => (
+            <FormItem>
+                <FormLabel>Total Donations</FormLabel>
+                <FormControl><Input type="number" placeholder="e.g. 5" {...field} /></FormControl>
+                <FormMessage />
+            </FormItem>
+          )}/>
+        </div>
+        <FormField control={form.control} name="lastDonationDate" render={({ field }) => (
+            <FormItem>
+                <FormLabel>Last Donation Date</FormLabel>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                    <FormControl>
+                        <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !field.value && "text-muted-foreground")}>
+                            <CalendarClock className="mr-2 h-4 w-4" />
+                            {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                        </Button>
+                    </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} disabled={(date) => date > new Date() || date < new Date("1950-01-01")} initialFocus/></PopoverContent>
+                </Popover>
+                <FormMessage />
+            </FormItem>
+        )}/>
          <FormField
           control={form.control}
           name="password"
@@ -247,5 +290,3 @@ export function RegisterForm() {
     </Form>
   );
 }
-
-    
