@@ -60,7 +60,7 @@ export function RegisterForm() {
       bloodGroup: 'A+',
       profilePic: undefined,
       age: 18,
-      lastDonationDate: new Date(),
+      // lastDonationDate: new Date(), // Removed to prevent hydration error
       donationCount: 0,
     },
   });
