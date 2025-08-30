@@ -21,68 +21,91 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, UserPlus, Loader2 } from 'lucide-react';
-import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
-import { Calendar } from './ui/calendar';
-import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { UserPlus, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { auth, db } from '@/lib/firebase';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
+import { useState } from 'react';
 
 const formSchema = z.object({
   fullName: z.string().min(2, 'Full name must be at least 2 characters.'),
-  age: z.coerce.number().min(18, 'You must be at least 18 years old.').max(65, 'You must be at most 65 years old.'),
-  gender: z.enum(['Male', 'Female', 'Other']),
-  bloodGroup: z.enum(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']),
-  phone: z.string().regex(/^(01\d{9}|\+8801\d{9})$/, 'Invalid Bangladeshi phone number. Use 01XXXXXXXXX or +8801XXXXXXXXX.'),
   email: z.string().email('Invalid email address.'),
-  location: z.string().min(2, 'Location is required.'),
-  lastDonationDate: z.date({ required_error: 'Last donation date is required.'}),
-  message: z.string().max(200, 'Message cannot exceed 200 characters.').optional(),
+  phone: z.string().regex(/^(01\d{9}|\+8801\d{9})$/, 'Invalid Bangladeshi phone number. Use 01XXXXXXXXX or +8801XXXXXXXXX.'),
+  bloodGroup: z.enum(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']),
   password: z.string().min(6, 'Password must be at least 6 characters.'),
+  profilePic: z.any().refine(file => file?.[0], "Profile picture is required."),
 });
 
 export function RegisterForm() {
   const { toast } = useToast();
   const router = useRouter();
+  const [isLoading, setIsLoading] = useState(false);
+  
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       fullName: '',
-      age: 18,
-      phone: '',
       email: '',
-      location: '',
-      message: '',
+      phone: '',
       password: '',
-      gender: 'Male',
       bloodGroup: 'A+',
-      lastDonationDate: undefined,
+      profilePic: undefined,
     },
   });
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
+  const uploadToCloudinary = async (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('upload_preset', 'blood_donor_upload');
+
     try {
-      // 1. Create user in Firebase Authentication
+      const response = await fetch('https://api.cloudinary.com/v1_1/dnl9imqy5/image/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error('Image upload failed');
+      }
+      
+      const data = await response.json();
+      return data.secure_url;
+    } catch (error: any) {
+       toast({ title: 'Upload Failed', description: error.message, variant: 'destructive' });
+       return null;
+    }
+  };
+
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    setIsLoading(true);
+    try {
+      // 1. Upload profile picture to Cloudinary
+      const profilePicFile = values.profilePic[0];
+      const photoURL = await uploadToCloudinary(profilePicFile);
+
+      if (!photoURL) {
+        throw new Error("Could not upload profile picture.");
+      }
+
+      // 2. Create user in Firebase Authentication
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
 
-      // 2. Save all form data in Firestore
+      // 3. Save all form data (with Cloudinary URL) in Firestore
       const userDoc = {
         fullName: values.fullName,
-        age: values.age,
-        gender: values.gender,
-        bloodGroup: values.bloodGroup,
-        phone: values.phone,
         email: values.email,
-        photoURL: user.photoURL || '',
-        location: values.location,
-        lastDonationDate: format(values.lastDonationDate, 'yyyy-MM-dd'),
-        message: values.message || '',
+        phone: values.phone,
+        bloodGroup: values.bloodGroup,
+        photoURL: photoURL, // Save the Cloudinary URL
+        // Adding fields to match Donor type to avoid issues on other pages
+        age: 18,
+        gender: 'Other' as const,
+        location: 'Not specified',
+        lastDonationDate: new Date().toISOString().split('T')[0],
+        message: 'Newly registered user.',
       };
 
       await setDoc(doc(db, "users", user.uid), userDoc);
@@ -92,7 +115,7 @@ export function RegisterForm() {
         description: `Welcome, ${values.fullName}! Redirecting to your profile...`,
       });
 
-      // 3. Redirect to My Profile page
+      // 4. Redirect to My Profile page
       router.push('/profile');
 
     } catch (error: any) {
@@ -108,6 +131,8 @@ export function RegisterForm() {
         description,
         variant: 'destructive',
       });
+    } finally {
+        setIsLoading(false);
     }
   }
 
@@ -116,178 +141,74 @@ export function RegisterForm() {
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField
-            control={form.control}
-            name="fullName"
-            render={({ field }) => (
-                <FormItem>
-                <FormLabel>Full Name</FormLabel>
-                <FormControl>
-                    <Input placeholder="NAME" {...field} />
-                </FormControl>
-                <FormMessage />
-                </FormItem>
-            )}
+              control={form.control}
+              name="fullName"
+              render={({ field }) => (
+                  <FormItem>
+                  <FormLabel>Full Name</FormLabel>
+                  <FormControl>
+                      <Input placeholder="NAME" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                  </FormItem>
+              )}
             />
             <FormField
-            control={form.control}
-            name="age"
-            render={({ field }) => (
-                <FormItem>
-                <FormLabel>Age</FormLabel>
-                <FormControl>
-                    <Input type="number" placeholder="25" {...field} />
-                </FormControl>
-                <FormMessage />
-                </FormItem>
-            )}
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                  <FormItem>
+                  <FormLabel>Email</FormLabel>
+                  <FormControl>
+                      <Input type="email" placeholder="you@example.com" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                  </FormItem>
+              )}
             />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField
-            control={form.control}
-            name="gender"
-            render={({ field }) => (
-                <FormItem>
-                <FormLabel>Gender</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                    <SelectTrigger>
-                        <SelectValue placeholder="Select your gender" />
-                    </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                    <SelectItem value="Male">Male</SelectItem>
-                    <SelectItem value="Female">Female</SelectItem>
-                    <SelectItem value="Other">Other</SelectItem>
-                    </SelectContent>
-                </Select>
-                <FormMessage />
-                </FormItem>
-            )}
+              control={form.control}
+              name="phone"
+              render={({ field }) => (
+                  <FormItem>
+                  <FormLabel>Phone Number</FormLabel>
+                  <FormControl>
+                      <Input placeholder="01XXXXXXXXX" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                  </FormItem>
+              )}
             />
             <FormField
-            control={form.control}
-            name="bloodGroup"
-            render={({ field }) => (
-                <FormItem>
-                <FormLabel>Blood Group</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                    <SelectTrigger>
-                        <SelectValue placeholder="Select blood group" />
-                    </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                    <SelectItem value="A+">A+</SelectItem>
-                    <SelectItem value="A-">A-</SelectItem>
-                    <SelectItem value="B+">B+</SelectItem>
-                    <SelectItem value="B-">B-</SelectItem>
-                    <SelectItem value="AB+">AB+</SelectItem>
-                    <SelectItem value="AB-">AB-</SelectItem>
-                    <SelectItem value="O+">O+</SelectItem>
-                    <SelectItem value="O-">O-</SelectItem>
-                    </SelectContent>
-                </Select>
-                <FormMessage />
-                </FormItem>
-            )}
+              control={form.control}
+              name="bloodGroup"
+              render={({ field }) => (
+                  <FormItem>
+                  <FormLabel>Blood Group</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                      <SelectTrigger>
+                          <SelectValue placeholder="Select blood group" />
+                      </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                      <SelectItem value="A+">A+</SelectItem>
+                      <SelectItem value="A-">A-</SelectItem>
+                      <SelectItem value="B+">B+</SelectItem>
+                      <SelectItem value="B-">B-</SelectItem>
+                      <SelectItem value="AB+">AB+</SelectItem>
+                      <SelectItem value="AB-">AB-</SelectItem>
+                      <SelectItem value="O+">O+</SelectItem>
+                      <SelectItem value="O-">O-</SelectItem>
+                      </SelectContent>
+                  </Select>
+                  <FormMessage />
+                  </FormItem>
+              )}
             />
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <FormField
-            control={form.control}
-            name="phone"
-            render={({ field }) => (
-                <FormItem>
-                <FormLabel>Phone Number</FormLabel>
-                <FormControl>
-                    <Input placeholder="01XXXXXXXXX" {...field} />
-                </FormControl>
-                <FormMessage />
-                </FormItem>
-            )}
-            />
-             <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => (
-                <FormItem>
-                <FormLabel>Email</FormLabel>
-                <FormControl>
-                    <Input type="email" placeholder="you@example.com" {...field} />
-                </FormControl>
-                <FormMessage />
-                </FormItem>
-            )}
-            />
-        </div>
-         <FormField
-          control={form.control}
-          name="location"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Location</FormLabel>
-              <FormControl>
-                <Input placeholder="FENI" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-            control={form.control}
-            name="lastDonationDate"
-            render={({ field }) => (
-                <FormItem className="flex flex-col">
-                <FormLabel>Last Donation Date</FormLabel>
-                <Popover>
-                    <PopoverTrigger asChild>
-                    <FormControl>
-                        <Button
-                        variant={"outline"}
-                        className={cn(
-                            "w-full pl-3 text-left font-normal",
-                            !field.value && "text-muted-foreground"
-                        )}
-                        >
-                        {field.value ? (
-                            format(field.value, "PPP")
-                        ) : (
-                            <span>Pick a date</span>
-                        )}
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                        </Button>
-                    </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                        mode="single"
-                        selected={field.value}
-                        onSelect={field.onChange}
-                        disabled={(date) =>
-                        date > new Date() || date < new Date("1900-01-01")
-                        }
-                        initialFocus
-                    />
-                    </PopoverContent>
-                </Popover>
-                <FormMessage />
-                </FormItem>
-            )}
-        />
-         <FormField
-          control={form.control}
-          name="message"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Short Bio (Optional)</FormLabel>
-              <FormControl>
-                <Textarea placeholder="Tell us a little about yourself..." {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
          <FormField
           control={form.control}
           name="password"
@@ -301,11 +222,30 @@ export function RegisterForm() {
             </FormItem>
           )}
         />
-        <Button type="submit" size="lg" className="w-full bg-accent hover:bg-accent/90" disabled={form.formState.isSubmitting}>
-          {form.formState.isSubmitting ? <Loader2 className="animate-spin mr-2" /> : <UserPlus className="mr-2" />}
-          {form.formState.isSubmitting ? 'Registering...' : 'Register as a Donor'}
+        <FormField
+          control={form.control}
+          name="profilePic"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Profile Picture</FormLabel>
+              <FormControl>
+                <Input 
+                  type="file" 
+                  accept="image/*"
+                  onChange={(e) => field.onChange(e.target.files)}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <Button type="submit" size="lg" className="w-full bg-accent hover:bg-accent/90" disabled={isLoading}>
+          {isLoading ? <Loader2 className="animate-spin mr-2" /> : <UserPlus className="mr-2" />}
+          {isLoading ? 'Registering...' : 'Register as a Donor'}
         </Button>
       </form>
     </Form>
   );
 }
+
+    
