@@ -39,7 +39,7 @@ export default function RegisterPage() {
         </Card>
         <div className="text-center mt-8 space-y-2">
             <p className="text-muted-foreground text-base">
-                আপনার নিবন্ধন করতে বা ডেট আপডেট করতে যদি কোন সমস্যা হয় তাহলে মানব সেবা সংস্থা ফেনীর ফেসবুক পেজে যোগাযোগ করুন।
+                আপনার নিবন্ধন করতে বা  ডাটা আপডেট করতে যদি কোন সমস্যা হয় তাহলে মানব সেবা সংস্থা ফেনীর ফেসবুক পেজে যোগাযোগ করুন।
             </p>
             <p className="text-sm font-semibold text-red-600">
                 Developer by NAYEM

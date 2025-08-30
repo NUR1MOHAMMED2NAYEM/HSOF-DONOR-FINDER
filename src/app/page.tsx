@@ -39,7 +39,7 @@ const translations = {
     voluntaryDonationDesc: 'Of blood collected is from voluntary donors.',
     oneDonation: '1 Donation',
     oneDonationDesc: 'Can save up to 3 lives.',
-    contactHelp: 'If you have any problem with your registration or date update, please contact the Manab Seba Sangstha Feni Facebook page.',
+    contactHelp: 'If you have any problem with your registration or data update, please contact the Manab Seba Sangstha Feni Facebook page.',
     developerCredit: 'Developer by NAYEM',
   },
   bn: {
@@ -70,7 +70,7 @@ const translations = {
     voluntaryDonationDesc: 'স্বেচ্ছায় রক্তদাতাদের থেকে সংগৃহীত হয়।',
     oneDonation: '১ টি দান',
     oneDonationDesc: '৩টি জীবন পর্যন্ত বাঁচাতে পারে।',
-    contactHelp: 'আপনার নিবন্ধন করতে বা ডেট আপডেট করতে যদি কোন সমস্যা হয় তাহলে মানব সেবা সংস্থা ফেনীর ফেসবুক পেজে যোগাযোগ করুন।',
+    contactHelp: 'আপনার নিবন্ধন করতে বা ডাটা আপডেট করতে যদি কোন সমস্যা হয় তাহলে মানব সেবা সংস্থা ফেনীর ফেসবুক পেজে যোগাযোগ করুন।',
     developerCredit: 'ডেভেলপার - নাঈম',
   }
 };
