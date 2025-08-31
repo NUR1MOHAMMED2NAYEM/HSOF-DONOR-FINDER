@@ -1,32 +1,55 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { AlertCircle, Shield } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Shield } from "lucide-react";
+import type { Donor } from "@/types";
+import { getDonors } from "@/lib/data";
+import { Badge } from "@/components/ui/badge";
 
-export default function AdminPage() {
+export default async function AdminPage() {
+  const donors = await getDonors();
+
   return (
-    <div className="container py-12 md:py-24">
-      <div className="mx-auto max-w-2xl">
-        <Card className="shadow-lg">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-3xl font-bold font-headline text-primary">
-              <Shield />
-              Admin Panel
-            </CardTitle>
-            <CardDescription>
-              Manage donor information and application settings.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertTitle>Access Denied</AlertTitle>
-              <AlertDescription>
-                You must be an administrator to view this page. This area is under construction for authorized personnel only.
-              </AlertDescription>
-            </Alert>
-          </CardContent>
-        </Card>
-      </div>
+    <div className="container py-12 md:py-16">
+      <Card className="shadow-lg">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-3xl font-bold font-headline text-primary">
+            <Shield />
+            Admin Panel
+          </CardTitle>
+          <CardDescription>
+            Manage donor information and application settings.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+            <h2 className="text-xl font-semibold mb-4">All Registered Donors ({donors.length})</h2>
+            <div className="border rounded-md">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Full Name</TableHead>
+                            <TableHead>Email</TableHead>
+                            <TableHead>Blood Group</TableHead>
+                            <TableHead>Location</TableHead>
+                            <TableHead>Phone</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {donors.map((donor) => (
+                            <TableRow key={donor.id}>
+                                <TableCell className="font-medium">{donor.fullName}</TableCell>
+                                <TableCell>{donor.email}</TableCell>
+                                <TableCell>
+                                    <Badge variant="destructive">{donor.bloodGroup}</Badge>
+                                </TableCell>
+                                <TableCell>{donor.location}</TableCell>
+                                <TableCell>{donor.phone}</TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
