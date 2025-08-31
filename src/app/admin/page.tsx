@@ -1,12 +1,31 @@
+
+'use client';
+
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Shield } from "lucide-react";
+import { Shield, Loader2 } from "lucide-react";
 import type { Donor } from "@/types";
 import { getDonors } from "@/lib/data";
 import { Badge } from "@/components/ui/badge";
 
-export default async function AdminPage() {
-  const donors = await getDonors();
+export default function AdminPage() {
+  const [donors, setDonors] = useState<Donor[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchDonors() {
+      try {
+        const donorData = await getDonors();
+        setDonors(donorData);
+      } catch (error) {
+        console.error("Failed to fetch donors:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchDonors();
+  }, []);
 
   return (
     <div className="container py-12 md:py-16">
@@ -21,39 +40,48 @@ export default async function AdminPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-            <h2 className="text-xl font-semibold mb-4">All Registered Donors ({donors.length})</h2>
-            <div className="border rounded-md">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Full Name</TableHead>
-                            <TableHead>Email</TableHead>
-                            <TableHead>Blood Group</TableHead>
-                            <TableHead>Location</TableHead>
-                            <TableHead>Phone</TableHead>
-                             <TableHead>Role</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {donors.map((donor) => (
-                            <TableRow key={donor.id}>
-                                <TableCell className="font-medium">{donor.fullName}</TableCell>
-                                <TableCell>{donor.email}</TableCell>
-                                <TableCell>
-                                    <Badge variant="destructive">{donor.bloodGroup}</Badge>
-                                </TableCell>
-                                <TableCell>{donor.location}</TableCell>
-                                <TableCell>{donor.phone}</TableCell>
-                                 <TableCell>
-                                    {donor.isAdmin && (
-                                        <Badge variant="default">Admin</Badge>
-                                    )}
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
+          {isLoading ? (
+            <div className="flex justify-center items-center py-10">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <p className="ml-4 text-muted-foreground">Loading donors...</p>
             </div>
+          ) : (
+            <>
+              <h2 className="text-xl font-semibold mb-4">All Registered Donors ({donors.length})</h2>
+              <div className="border rounded-md">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Full Name</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Blood Group</TableHead>
+                      <TableHead>Location</TableHead>
+                      <TableHead>Phone</TableHead>
+                      <TableHead>Role</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {donors.map((donor) => (
+                      <TableRow key={donor.id}>
+                        <TableCell className="font-medium">{donor.fullName}</TableCell>
+                        <TableCell>{donor.email}</TableCell>
+                        <TableCell>
+                          <Badge variant="destructive">{donor.bloodGroup}</Badge>
+                        </TableCell>
+                        <TableCell>{donor.location}</TableCell>
+                        <TableCell>{donor.phone}</TableCell>
+                        <TableCell>
+                          {donor.isAdmin && (
+                            <Badge variant="default">Admin</Badge>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
+          )}
         </CardContent>
       </Card>
     </div>
