@@ -1,47 +1,82 @@
 
+'use client';
+
+import { useState, useEffect } from 'react';
 import { notFound } from 'next/navigation';
 import type { Donor } from '@/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Droplets, LocateIcon, Phone, User, Siren, CalendarClock, MessageSquare, Mail, MapPin, Heart, CheckCircle2, XCircle } from 'lucide-react';
+import { Droplets, LocateIcon, Phone, User, Siren, CalendarClock, MessageSquare, Mail, MapPin, Heart, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import { highlightUrgentRequest, calculateDonationAge } from '@/app/actions';
 import Image from 'next/image';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
-// This is a server component, so we can fetch data and call server actions here
-async function getDonorById(id: string): Promise<Donor | undefined> {
-  const docRef = doc(db, 'users', id);
-  const docSnap = await getDoc(docRef);
-
-  if (!docSnap.exists()) {
-    return undefined;
-  }
-
-  const data = docSnap.data();
-  return {
-    id: docSnap.id,
-    ...data,
-  } as Donor;
+type EligibilityData = {
+  isEligible: boolean;
+  nextEligibleDate: string;
+  formattedDate: string;
 }
 
-export default async function DonorProfilePage({ params }: { params: { id:string } }) {
+export default function DonorProfilePage({ params }: { params: { id:string } }) {
   const { id } = params;
-  const donor = await getDonorById(id);
+  const [donor, setDonor] = useState<Donor | null>(null);
+  const [isUrgent, setIsUrgent] = useState(false);
+  const [eligibility, setEligibility] = useState<EligibilityData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchData() {
+      if (!id) return;
+
+      try {
+        // Fetch donor data
+        const docRef = doc(db, 'users', id);
+        const docSnap = await getDoc(docRef);
+
+        if (!docSnap.exists()) {
+          notFound();
+          return;
+        }
+
+        const data = docSnap.data() as Omit<Donor, 'id'>;
+        const fetchedDonor = { id: docSnap.id, ...data };
+        setDonor(fetchedDonor);
+
+        // Call AI functions in parallel
+        const [{ isUrgent: urgentStatus }, eligibilityData] = await Promise.all([
+          highlightUrgentRequest({ request: fetchedDonor.message }),
+          calculateDonationAge({ lastDonationDate: fetchedDonor.lastDonationDate })
+        ]);
+        
+        setIsUrgent(urgentStatus);
+        setEligibility(eligibilityData);
+
+      } catch (error) {
+        console.error("Failed to fetch donor details:", error);
+        // Optionally, handle error state in the UI
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    fetchData();
+  }, [id]);
+
+  if (isLoading) {
+    return (
+      <div className="container flex items-center justify-center py-24">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        <p className="ml-4 text-lg">Loading donor profile...</p>
+      </div>
+    );
+  }
 
   if (!donor) {
-    notFound();
+    return notFound();
   }
-  
-  // Call AI functions on the server
-  const [{ isUrgent }, eligibilityData] = await Promise.all([
-    highlightUrgentRequest({ request: donor.message }),
-    calculateDonationAge({ lastDonationDate: donor.lastDonationDate })
-  ]);
-  
-  const { formattedDate: donationAge, isEligible, nextEligibleDate } = eligibilityData;
 
   const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(donor.location)}`;
 
@@ -76,10 +111,12 @@ export default async function DonorProfilePage({ params }: { params: { id:string
                         <User className="h-5 w-5 text-muted-foreground" />
                         <span>{donor.age} years old, {donor.gender}</span>
                     </div>
-                    <div className="flex items-center gap-3">
-                        <CalendarClock className="h-5 w-5 text-muted-foreground" />
-                        <span>{donationAge}</span>
-                    </div>
+                    {eligibility && (
+                        <div className="flex items-center gap-3">
+                            <CalendarClock className="h-5 w-5 text-muted-foreground" />
+                            <span>{eligibility.formattedDate}</span>
+                        </div>
+                    )}
                     <div className="flex items-center gap-3">
                         <MapPin className="h-5 w-5 text-muted-foreground" />
                         <span>{donor.location}</span>
@@ -101,7 +138,7 @@ export default async function DonorProfilePage({ params }: { params: { id:string
                 <div className="space-y-4">
                     <h3 className="font-bold text-lg text-primary border-b pb-2">Contact & Eligibility</h3>
                     
-                    {isEligible ? (
+                    {eligibility?.isEligible ? (
                         <Alert variant="default" className="border-green-500 bg-green-50">
                             <CheckCircle2 className="h-4 w-4 text-green-600" />
                             <AlertTitle className="text-green-700">Eligible to Donate</AlertTitle>
@@ -110,11 +147,11 @@ export default async function DonorProfilePage({ params }: { params: { id:string
                             </AlertDescription>
                         </Alert>
                     ) : (
-                        <Alert variant="destructive" className="bg-yellow-50 border-yellow-500">
+                        eligibility && <Alert variant="destructive" className="bg-yellow-50 border-yellow-500">
                             <XCircle className="h-4 w-4 text-yellow-600" />
                             <AlertTitle className="text-yellow-700">Not Currently Eligible</AlertTitle>
                             <AlertDescription className="text-yellow-600">
-                                Can donate again after {nextEligibleDate}.
+                                Can donate again after {eligibility.nextEligibleDate}.
                             </AlertDescription>
                         </Alert>
                     )}
