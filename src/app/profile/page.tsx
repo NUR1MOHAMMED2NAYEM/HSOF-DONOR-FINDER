@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
-import { User, Edit, Save, ArrowLeft, Shield, Mail, Lock, LogOut, Camera, Heart } from 'lucide-react';
+import { User, Edit, Save, Shield, Mail, Lock, LogOut, Camera, Heart, Home } from 'lucide-react';
 import { calculateDonationAge } from '@/app/actions';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -251,8 +251,8 @@ export default function ProfilePage() {
   return (
     <div className="container py-12 md:py-16">
       <Button variant="outline" onClick={() => router.push('/')} className="mb-6">
-        <ArrowLeft className="mr-2 h-4 w-4" />
-        Back to Dashboard
+        <Home className="mr-2 h-4 w-4" />
+        Back to Home
       </Button>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
