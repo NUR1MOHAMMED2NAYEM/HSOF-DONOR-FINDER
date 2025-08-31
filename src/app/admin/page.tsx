@@ -61,7 +61,7 @@ export default async function AdminPage() {
                             <TableHead>Blood Group</TableHead>
                             <TableHead>Location</TableHead>
                             <TableHead>Phone</TableHead>
-                             <TableHead>Is Admin?</TableHead>
+                             <TableHead>Role</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -75,10 +75,8 @@ export default async function AdminPage() {
                                 <TableCell>{donor.location}</TableCell>
                                 <TableCell>{donor.phone}</TableCell>
                                  <TableCell>
-                                    {donor.isAdmin ? (
-                                        <Badge variant="default">Yes</Badge>
-                                    ) : (
-                                        <Badge variant="secondary">No</Badge>
+                                    {donor.isAdmin && (
+                                        <Badge variant="default">Admin</Badge>
                                     )}
                                 </TableCell>
                             </TableRow>
