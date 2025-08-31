@@ -12,6 +12,7 @@ export type Donor = {
   message: string;
   photoURL?: string;
   donationCount: number;
+  isAdmin?: boolean;
 };
 
 // This can represent the user data stored in Firestore.

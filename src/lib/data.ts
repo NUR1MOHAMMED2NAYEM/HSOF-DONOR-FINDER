@@ -24,9 +24,9 @@ export async function getDonors(): Promise<Donor[]> {
       message: data.message || '',
       photoURL: data.photoURL || '',
       donationCount: data.donationCount || 0,
+      isAdmin: data.isAdmin || false,
     } as Donor;
   });
 
   return donors;
 }
-

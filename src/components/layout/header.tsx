@@ -3,16 +3,17 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Droplets, LogIn, Globe, User as UserIcon, LogOut } from 'lucide-react';
+import { Droplets, LogIn, Globe, User as UserIcon, LogOut, Shield } from 'lucide-react';
 import { ThemeToggle } from './theme-toggle';
 import { useLanguage } from '@/context/language-context';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useEffect, useState } from 'react';
 import { onAuthStateChanged, User, signOut } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { doc, getDoc } from 'firebase/firestore';
 
 const translations = {
   en: {
@@ -39,12 +40,25 @@ export const Header = () => {
   const { language, setLanguage } = useLanguage();
   const t = translations[language];
   const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
+      if (currentUser) {
+        // Check if user is admin
+        const userDocRef = doc(db, 'users', currentUser.uid);
+        const userDocSnap = await getDoc(userDocRef);
+        if (userDocSnap.exists() && userDocSnap.data().isAdmin === true) {
+          setIsAdmin(true);
+        } else {
+          setIsAdmin(false);
+        }
+      } else {
+        setIsAdmin(false);
+      }
     });
     return () => unsubscribe();
   }, []);
@@ -73,12 +87,15 @@ export const Header = () => {
           >
             {t.findDonor}
           </Link>
-           <Link
-            href="/admin"
-            className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
-          >
-            {t.admin}
-          </Link>
+           {isAdmin && (
+              <Link
+                href="/admin"
+                className="flex items-center text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
+              >
+                <Shield className="mr-1 h-4 w-4" />
+                {t.admin}
+              </Link>
+           )}
         </nav>
         <div className="flex flex-1 items-center justify-end space-x-2">
           <DropdownMenu>
