@@ -43,7 +43,11 @@ const formSchema = z.object({
   age: z.coerce.number().min(18, 'You must be at least 18 years old.').max(65, 'You must be at most 65 years old.'),
   lastDonationDate: z.date({ required_error: 'Last donation date is required.' }),
   donationCount: z.coerce.number().min(0, "Donation count can't be negative.").optional().default(0),
+  adminCode: z.string().optional(),
 });
+
+// This is a secret code. In a real production app, this should be an environment variable.
+const SECRET_ADMIN_CODE = "MAKE_ME_ADMIN_123";
 
 export function RegisterForm() {
   const { toast } = useToast();
@@ -61,6 +65,7 @@ export function RegisterForm() {
       profilePic: undefined,
       age: 18,
       donationCount: 0,
+      adminCode: '',
     },
   });
 
@@ -115,6 +120,7 @@ export function RegisterForm() {
         lastDonationDate: format(values.lastDonationDate, 'yyyy-MM-dd'),
         donationCount: values.donationCount,
         message: 'Newly registered user.',
+        isAdmin: values.adminCode === SECRET_ADMIN_CODE,
       };
 
       await setDoc(doc(db, "users", user.uid), userDoc);
@@ -276,6 +282,19 @@ export function RegisterForm() {
                   accept="image/*"
                   onChange={(e) => field.onChange(e.target.files)}
                 />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="adminCode"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Admin Code (Optional)</FormLabel>
+              <FormControl>
+                <Input type="password" placeholder="Enter secret code to become an admin" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
