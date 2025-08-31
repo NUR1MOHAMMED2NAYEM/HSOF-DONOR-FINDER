@@ -2,11 +2,11 @@
 'use client';
 
 import { DonorList } from "@/components/donor-list";
-import { getDonors } from "@/lib/data";
 import type { Donor } from "@/types";
 import { useState, useEffect } from "react";
 import { Loader2 } from "lucide-react";
-
+import { collection, getDocs } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 export default function FindDonorPage() {
   const [donors, setDonors] = useState<Donor[]>([]);
@@ -15,8 +15,27 @@ export default function FindDonorPage() {
   useEffect(() => {
     async function fetchDonors() {
       try {
-        const donorData = await getDonors();
-        setDonors(donorData);
+        const usersCollection = collection(db, "users");
+        const querySnapshot = await getDocs(usersCollection);
+        const fetchedDonors = querySnapshot.docs.map(doc => {
+          const data = doc.data();
+          return {
+            id: doc.id,
+            fullName: data.fullName || '',
+            age: data.age || 0,
+            gender: data.gender || 'Other',
+            bloodGroup: data.bloodGroup || 'A+',
+            phone: data.phone || '',
+            email: data.email || '',
+            location: data.location || '',
+            lastDonationDate: data.lastDonationDate || '',
+            message: data.message || '',
+            photoURL: data.photoURL || '',
+            donationCount: data.donationCount || 0,
+            isAdmin: data.isAdmin || false,
+          } as Donor;
+        });
+        setDonors(fetchedDonors);
       } catch (error) {
         console.error("Failed to fetch donors:", error);
       } finally {
