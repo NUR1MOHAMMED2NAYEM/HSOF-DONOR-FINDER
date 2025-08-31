@@ -174,45 +174,6 @@ export default function ProfilePage() {
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="container flex items-center justify-center py-24">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        <p className="ml-4 text-lg">Loading your profile...</p>
-      </div>
-    );
-  }
-  
-  if (!user || !donorData) {
-     return (
-        <div className="container py-12 md:py-24">
-            <div className="mx-auto max-w-2xl">
-                <Card className="shadow-lg">
-                <CardHeader>
-                    <CardTitle className="text-3xl font-bold font-headline text-primary">Access Denied</CardTitle>
-                    <CardDescription>
-                    You must be logged in to view this page.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <Alert variant="destructive">
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertTitle>Authentication Required</AlertTitle>
-                    <AlertDescription>
-                        Please log in to access your profile. This area is for authenticated users only.
-                    </AlertDescription>
-                    </Alert>
-                    <Button onClick={() => router.push('/login')} className="mt-6 w-full">
-                        Go to Login
-                    </Button>
-                </CardContent>
-                </Card>
-            </div>
-        </div>
-     );
-  }
-
-
   const onProfileSubmit = async (values: z.infer<typeof profileFormSchema>) => {
     try {
         const userDocRef = doc(db, 'users', user.uid);
@@ -253,6 +214,43 @@ export default function ProfilePage() {
     router.push('/login');
   };
 
+  if (isLoading) {
+    return (
+      <div className="container flex items-center justify-center py-24">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        <p className="ml-4 text-lg">Loading your profile...</p>
+      </div>
+    );
+  }
+  
+  if (!user || !donorData) {
+     return (
+        <div className="container py-12 md:py-24">
+            <div className="mx-auto max-w-2xl">
+                <Card className="shadow-lg">
+                <CardHeader>
+                    <CardTitle className="text-3xl font-bold font-headline text-primary">Access Denied</CardTitle>
+                    <CardDescription>
+                    You must be logged in to view this page.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertTitle>Authentication Required</AlertTitle>
+                    <AlertDescription>
+                        Please log in to access your profile. This area is for authenticated users only.
+                    </AlertDescription>
+                    </Alert>
+                    <Button onClick={() => router.push('/login')} className="mt-6 w-full">
+                        Go to Login
+                    </Button>
+                </CardContent>
+                </Card>
+            </div>
+        </div>
+     );
+  }
 
   return (
     <div className="container py-12 md:py-16">
@@ -446,7 +444,7 @@ export default function ProfilePage() {
             <Card className="shadow-xl">
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2 font-headline text-primary"><Shield /> Security</CardTitle>
-                    <CardDescription>Manage your account security settings.</Card-Description>
+                    <CardDescription>Manage your account security settings.</CardDescription>
                 </CardHeader>
                 <CardContent>
                      <Form {...passwordForm}>
@@ -488,3 +486,5 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+    
