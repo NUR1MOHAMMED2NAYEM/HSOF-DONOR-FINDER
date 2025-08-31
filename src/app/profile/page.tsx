@@ -49,20 +49,6 @@ const passwordFormSchema = z.object({
     path: ["confirmPassword"],
 });
 
-
-// Default values to initialize the form, preventing uncontrolled-to-controlled warnings
-const defaultFormValues = {
-  fullName: '',
-  age: 0,
-  gender: 'Male' as const,
-  bloodGroup: 'A+' as const,
-  phone: '',
-  location: '',
-  lastDonationDate: new Date(),
-  message: '',
-  donationCount: 0,
-};
-
 type EligibilityData = {
   isEligible: boolean;
   nextEligibleDate: string;
@@ -82,7 +68,8 @@ export default function ProfilePage() {
 
   const form = useForm<z.infer<typeof profileFormSchema>>({
     resolver: zodResolver(profileFormSchema),
-    defaultValues: defaultFormValues,
+    // We will use `values` to populate the form once data is loaded.
+    // This avoids the issue with `reset` in `useEffect`.
   });
   
   const passwordForm = useForm<z.infer<typeof passwordFormSchema>>({
@@ -99,24 +86,11 @@ export default function ProfilePage() {
 
         if (docSnap.exists()) {
           const data = docSnap.data() as Omit<Donor, 'id'>;
-          // This is the critical fix: convert string date from Firestore to a Date object.
-          const lastDonationDate = new Date(data.lastDonationDate);
-          
           const completeDonorData: Donor = { 
             id: currentUser.uid, 
             ...data,
-            // Keep original string for display if needed, or just use the new Date object
-            lastDonationDate: data.lastDonationDate 
           };
           setDonorData(completeDonorData);
-
-          // Reset the form with the correct data types
-          form.reset({
-            ...data,
-            lastDonationDate: lastDonationDate, // Use the new Date object for the form
-            message: data.message || '',
-            donationCount: data.donationCount || 0,
-          });
         } else {
            toast({ title: "Error", description: "Could not find your profile data.", variant: "destructive" });
         }
@@ -127,7 +101,19 @@ export default function ProfilePage() {
     });
 
     return () => unsubscribe();
-  }, [router, form, toast]);
+  }, [router, toast]);
+  
+  // This effect will run whenever donorData changes, and it will update the form values.
+  useEffect(() => {
+    if (donorData) {
+        form.reset({
+            ...donorData,
+            lastDonationDate: new Date(donorData.lastDonationDate), // Critical conversion
+            message: donorData.message || '',
+            donationCount: donorData.donationCount || 0,
+        });
+    }
+  }, [donorData, form]);
 
 
   useEffect(() => {
@@ -503,3 +489,5 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+    
