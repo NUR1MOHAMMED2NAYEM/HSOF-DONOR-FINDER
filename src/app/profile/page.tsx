@@ -99,18 +99,21 @@ export default function ProfilePage() {
 
         if (docSnap.exists()) {
           const data = docSnap.data() as Omit<Donor, 'id'>;
+          // This is the critical fix: convert string date from Firestore to a Date object.
           const lastDonationDate = new Date(data.lastDonationDate);
           
           const completeDonorData: Donor = { 
             id: currentUser.uid, 
             ...data,
-            lastDonationDate: data.lastDonationDate // Keep as string here
+            // Keep original string for display if needed, or just use the new Date object
+            lastDonationDate: data.lastDonationDate 
           };
           setDonorData(completeDonorData);
 
+          // Reset the form with the correct data types
           form.reset({
             ...data,
-            lastDonationDate: lastDonationDate, // Use Date object for form
+            lastDonationDate: lastDonationDate, // Use the new Date object for the form
             message: data.message || '',
             donationCount: data.donationCount || 0,
           });
@@ -183,6 +186,7 @@ export default function ProfilePage() {
 
   const onProfileSubmit = async (values: z.infer<typeof profileFormSchema>) => {
     if (!user) return;
+    setIsLoading(true);
     try {
         const userDocRef = doc(db, 'users', user.uid);
         const updatedData = {
@@ -191,7 +195,7 @@ export default function ProfilePage() {
         };
         await setDoc(userDocRef, updatedData, { merge: true });
         
-        setDonorData(prev => prev ? { ...prev, ...updatedData } : null);
+        setDonorData(prev => prev ? { ...prev, ...updatedData, lastDonationDate: format(values.lastDonationDate, 'yyyy-MM-dd') } : null);
         const eligibilityData = await calculateDonationAge({ lastDonationDate: updatedData.lastDonationDate });
         setEligibility(eligibilityData);
 
@@ -199,6 +203,8 @@ export default function ProfilePage() {
         setIsEditing(false);
     } catch(error: any) {
         toast({ title: 'Update Failed', description: error.message, variant: 'destructive' });
+    } finally {
+        setIsLoading(false);
     }
   };
   
@@ -438,9 +444,9 @@ export default function ProfilePage() {
 
                          {isEditing && (
                             <CardFooter>
-                               <Button type="submit" className="w-full" size="lg" disabled={form.formState.isSubmitting}>
-                                 {form.formState.isSubmitting ? <Loader2 className="animate-spin h-4 w-4 mr-2" /> : <Save className="mr-2 h-4 w-4" />}
-                                 {form.formState.isSubmitting ? 'Saving...' : 'Save Profile'}
+                               <Button type="submit" className="w-full" size="lg" disabled={form.formState.isSubmitting || isLoading}>
+                                 {(form.formState.isSubmitting || isLoading) ? <Loader2 className="animate-spin h-4 w-4 mr-2" /> : <Save className="mr-2 h-4 w-4" />}
+                                 {(form.formState.isSubmitting || isLoading) ? 'Saving...' : 'Save Profile'}
                                </Button>
                             </CardFooter>
                         )}
