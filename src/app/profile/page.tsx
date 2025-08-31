@@ -68,8 +68,16 @@ export default function ProfilePage() {
 
   const form = useForm<z.infer<typeof profileFormSchema>>({
     resolver: zodResolver(profileFormSchema),
-    // We will use `values` to populate the form once data is loaded.
-    // This avoids the issue with `reset` in `useEffect`.
+    defaultValues: {
+        fullName: '',
+        age: 18,
+        gender: 'Male',
+        bloodGroup: 'A+',
+        phone: '',
+        location: '',
+        message: '',
+        donationCount: 0,
+    }
   });
   
   const passwordForm = useForm<z.infer<typeof passwordFormSchema>>({
@@ -103,7 +111,6 @@ export default function ProfilePage() {
     return () => unsubscribe();
   }, [router, toast]);
   
-  // This effect will run whenever donorData changes, and it will update the form values.
   useEffect(() => {
     if (donorData) {
         form.reset({
