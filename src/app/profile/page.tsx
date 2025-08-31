@@ -13,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
 import { User, Edit, Save, Shield, Mail, Lock, LogOut, Camera, Heart, Home, CheckCircle2, XCircle } from 'lucide-react';
-import { calculateDonationAge } from '@/app/actions';
+import { calculateDonationAge } from '@/ai/flows/calculate-donation-age';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -102,11 +102,11 @@ export default function ProfilePage() {
           setDonorData(completeDonorData);
         } else {
            toast({ title: "Error", description: "Could not find your profile data.", variant: "destructive" });
+           setIsLoading(false);
         }
       } else {
         router.push('/login');
       }
-      // Note: We set loading to false in the next useEffect
     });
 
     return () => unsubscribe();
@@ -115,7 +115,6 @@ export default function ProfilePage() {
   useEffect(() => {
     if (donorData) {
         // When donorData is available, reset the form with the new data.
-        // Crucially, convert the lastDonationDate string from Firestore to a Date object.
         form.reset({
             ...donorData,
             lastDonationDate: new Date(donorData.lastDonationDate),

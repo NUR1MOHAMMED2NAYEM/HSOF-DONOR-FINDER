@@ -8,11 +8,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Droplets, LocateIcon, Phone, User, Siren, CalendarClock, MessageSquare, Mail, MapPin, Heart, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
-import { highlightUrgentRequest, calculateDonationAge } from '@/app/actions';
 import Image from 'next/image';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { highlightUrgentRequest } from '@/ai/flows/highlight-urgent-requests';
+import { calculateDonationAge } from '@/ai/flows/calculate-donation-age';
 
 type EligibilityData = {
   isEligible: boolean;

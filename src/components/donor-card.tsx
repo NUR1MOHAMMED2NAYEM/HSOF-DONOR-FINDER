@@ -8,7 +8,8 @@ import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { Droplets, LocateIcon, Phone, User, Siren, CalendarClock, MessageSquare } from 'lucide-react';
 import Link from 'next/link';
-import { highlightUrgentRequest, calculateDonationAge } from '@/app/actions';
+import { highlightUrgentRequest } from '@/ai/flows/highlight-urgent-requests';
+import { calculateDonationAge } from '@/ai/flows/calculate-donation-age';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/context/language-context';
 
