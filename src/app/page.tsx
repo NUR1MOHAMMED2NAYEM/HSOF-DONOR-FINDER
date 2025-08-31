@@ -7,8 +7,9 @@ import { Droplets, HeartHandshake, Search, UserPlus, Users, PhoneCall, Heart } f
 import Link from 'next/link';
 import { useLanguage } from '@/context/language-context';
 import { useState, useEffect } from 'react';
-import { db } from '@/lib/firebase';
+import { db, auth } from '@/lib/firebase';
 import { collection, getDocs } from 'firebase/firestore';
+import { onAuthStateChanged, User } from 'firebase/auth';
 
 const translations = {
   en: {
@@ -107,6 +108,7 @@ export default function Home() {
   const { language } = useLanguage();
   const t = translations[language];
   const [donorCount, setDonorCount] = useState(0);
+  const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
     const fetchDonors = async () => {
@@ -115,7 +117,13 @@ export default function Home() {
       setDonorCount(querySnapshot.size);
     };
 
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+        setUser(currentUser);
+    });
+
     fetchDonors();
+
+    return () => unsubscribe();
   }, []);
 
   return (
@@ -142,9 +150,11 @@ export default function Home() {
                 <Button asChild size="lg" className="bg-accent hover:bg-accent/90">
                   <Link href="/find-donor">{t.findDonor}</Link>
                 </Button>
-                <Button asChild size="lg" variant="secondary">
-                  <Link href="/register">{t.becomeDonor}</Link>
-                </Button>
+                {!user && (
+                    <Button asChild size="lg" variant="secondary">
+                        <Link href="/register">{t.becomeDonor}</Link>
+                    </Button>
+                )}
               </div>
             </div>
           </div>
