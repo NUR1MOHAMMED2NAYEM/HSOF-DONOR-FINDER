@@ -77,6 +77,7 @@ export default function ProfilePage() {
         location: '',
         message: '',
         donationCount: 0,
+        lastDonationDate: new Date(),
     }
   });
   
@@ -105,7 +106,7 @@ export default function ProfilePage() {
       } else {
         router.push('/login');
       }
-      setIsLoading(false);
+      // Note: We set loading to false in the next useEffect
     });
 
     return () => unsubscribe();
@@ -121,19 +122,18 @@ export default function ProfilePage() {
             message: donorData.message || '',
             donationCount: donorData.donationCount || 0,
         });
+
+        // Also calculate eligibility
+        async function getDonationEligibility() {
+            if (donorData?.lastDonationDate) {
+              const eligibilityData = await calculateDonationAge({ lastDonationDate: donorData.lastDonationDate });
+              setEligibility(eligibilityData);
+            }
+        }
+        getDonationEligibility();
+        setIsLoading(false); // Data is loaded and form is reset, stop loading.
     }
   }, [donorData, form]);
-
-
-  useEffect(() => {
-    async function getDonationEligibility() {
-      if (donorData?.lastDonationDate) {
-        const eligibilityData = await calculateDonationAge({ lastDonationDate: donorData.lastDonationDate });
-        setEligibility(eligibilityData);
-      }
-    }
-    getDonationEligibility();
-  }, [donorData?.lastDonationDate]);
 
   const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -191,9 +191,7 @@ export default function ProfilePage() {
         await setDoc(userDocRef, updatedData, { merge: true });
         
         setDonorData(prev => prev ? { ...prev, ...updatedData, lastDonationDate: format(values.lastDonationDate, 'yyyy-MM-dd') } : null);
-        const eligibilityData = await calculateDonationAge({ lastDonationDate: updatedData.lastDonationDate });
-        setEligibility(eligibilityData);
-
+        
         toast({ title: 'Profile Updated!', description: 'Your information has been saved successfully.' });
         setIsEditing(false);
     } catch(error: any) {
