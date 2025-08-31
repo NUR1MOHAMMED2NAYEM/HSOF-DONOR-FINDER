@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
-import { User, Edit, Save, Shield, Mail, Lock, LogOut, Camera, Heart, Home } from 'lucide-react';
+import { User, Edit, Save, Shield, Mail, Lock, LogOut, Camera, Heart, Home, CheckCircle2, XCircle } from 'lucide-react';
 import { calculateDonationAge } from '@/app/actions';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -63,12 +63,18 @@ const defaultFormValues = {
   donationCount: 0,
 };
 
+type EligibilityData = {
+  isEligible: boolean;
+  nextEligibleDate: string;
+  formattedDate: string;
+}
+
 export default function ProfilePage() {
   const [user, setUser] = useState<any>(null); // Firebase user object
   const [donorData, setDonorData] = useState<Donor | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
-  const [donationAge, setDonationAge] = useState('');
+  const [eligibility, setEligibility] = useState<EligibilityData | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
@@ -115,13 +121,13 @@ export default function ProfilePage() {
 
 
   useEffect(() => {
-    async function getDonationAge() {
+    async function getDonationEligibility() {
       if (donorData?.lastDonationDate) {
-        const { formattedDate } = await calculateDonationAge({ lastDonationDate: donorData.lastDonationDate });
-        setDonationAge(formattedDate);
+        const eligibilityData = await calculateDonationAge({ lastDonationDate: donorData.lastDonationDate });
+        setEligibility(eligibilityData);
       }
     }
-    getDonationAge();
+    getDonationEligibility();
   }, [donorData?.lastDonationDate]);
 
   const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -312,6 +318,29 @@ export default function ProfilePage() {
                             </div>
                         </div>
                         
+                        {eligibility && !isEditing && (
+                             <div className="p-4">
+                                {eligibility.isEligible ? (
+                                    <Alert variant="default" className="border-green-500 bg-green-50">
+                                        <CheckCircle2 className="h-4 w-4 text-green-600" />
+                                        <AlertTitle className="text-green-700">You are eligible to donate!</AlertTitle>
+                                        <AlertDescription className="text-green-600">
+                                            Thank you for your willingness to save lives. You can donate blood now.
+                                        </AlertDescription>
+                                    </Alert>
+                                ) : (
+                                    <Alert variant="destructive" className="bg-yellow-50 border-yellow-500">
+                                        <XCircle className="h-4 w-4 text-yellow-600" />
+                                        <AlertTitle className="text-yellow-700">Not currently eligible</AlertTitle>
+                                        <AlertDescription className="text-yellow-600">
+                                            You can donate again after {eligibility.nextEligibleDate}.
+                                        </AlertDescription>
+                                    </Alert>
+                                )}
+                            </div>
+                        )}
+
+
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4">
                              <FormField control={form.control} name="age" render={({ field }) => (
                                 <FormItem>
@@ -377,7 +406,7 @@ export default function ProfilePage() {
                                         <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} disabled={(date) => date > new Date() || date < new Date("1950-01-01")} initialFocus/></PopoverContent>
                                     </Popover>
                                     <FormMessage />
-                                    {donationAge && !isEditing && <p className="text-sm text-muted-foreground pt-2">{donationAge}</p>}
+                                    {eligibility && !isEditing && <p className="text-sm text-muted-foreground pt-2">{eligibility.formattedDate}</p>}
                                 </FormItem>
                             )}/>
                             <FormField control={form.control} name="donationCount" render={({ field }) => (
