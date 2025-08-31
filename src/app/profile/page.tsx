@@ -113,9 +113,11 @@ export default function ProfilePage() {
   
   useEffect(() => {
     if (donorData) {
+        // When donorData is available, reset the form with the new data.
+        // Crucially, convert the lastDonationDate string from Firestore to a Date object.
         form.reset({
             ...donorData,
-            lastDonationDate: new Date(donorData.lastDonationDate), // Critical conversion
+            lastDonationDate: new Date(donorData.lastDonationDate),
             message: donorData.message || '',
             donationCount: donorData.donationCount || 0,
         });
@@ -496,5 +498,3 @@ export default function ProfilePage() {
     </div>
   );
 }
-
-    
