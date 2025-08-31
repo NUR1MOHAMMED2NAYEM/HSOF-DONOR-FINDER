@@ -99,11 +99,18 @@ export default function ProfilePage() {
 
         if (docSnap.exists()) {
           const data = docSnap.data() as Omit<Donor, 'id'>;
-           const completeDonorData: Donor = { id: currentUser.uid, ...data };
+          const lastDonationDate = new Date(data.lastDonationDate);
+          
+          const completeDonorData: Donor = { 
+            id: currentUser.uid, 
+            ...data,
+            lastDonationDate: data.lastDonationDate // Keep as string here
+          };
           setDonorData(completeDonorData);
+
           form.reset({
             ...data,
-            lastDonationDate: new Date(data.lastDonationDate),
+            lastDonationDate: lastDonationDate, // Use Date object for form
             message: data.message || '',
             donationCount: data.donationCount || 0,
           });
@@ -175,6 +182,7 @@ export default function ProfilePage() {
   };
 
   const onProfileSubmit = async (values: z.infer<typeof profileFormSchema>) => {
+    if (!user) return;
     try {
         const userDocRef = doc(db, 'users', user.uid);
         const updatedData = {
@@ -183,7 +191,10 @@ export default function ProfilePage() {
         };
         await setDoc(userDocRef, updatedData, { merge: true });
         
-        setDonorData(prev => prev ? { ...prev, ...updatedData, lastDonationDate: format(values.lastDonationDate, 'yyyy-MM-dd') } : null);
+        setDonorData(prev => prev ? { ...prev, ...updatedData } : null);
+        const eligibilityData = await calculateDonationAge({ lastDonationDate: updatedData.lastDonationDate });
+        setEligibility(eligibilityData);
+
         toast({ title: 'Profile Updated!', description: 'Your information has been saved successfully.' });
         setIsEditing(false);
     } catch(error: any) {
@@ -271,7 +282,7 @@ export default function ProfilePage() {
                     <CardDescription>View and manage your personal details and donation history.</CardDescription>
                 </div>
                  <Button onClick={() => setIsEditing(!isEditing)} variant={isEditing ? 'secondary' : 'default'}>
-                    {isEditing ? <Save className="mr-2" /> : <Edit className="mr-2" />}
+                    {isEditing ? <Save className="mr-2 h-4 w-4" /> : <Edit className="mr-2 h-4 w-4" />}
                     {isEditing ? 'Cancel' : 'Edit Profile'}
                 </Button>
             </CardHeader>
@@ -428,7 +439,7 @@ export default function ProfilePage() {
                          {isEditing && (
                             <CardFooter>
                                <Button type="submit" className="w-full" size="lg" disabled={form.formState.isSubmitting}>
-                                 {form.formState.isSubmitting ? <Loader2 className="animate-spin" /> : <Save className="mr-2" />}
+                                 {form.formState.isSubmitting ? <Loader2 className="animate-spin h-4 w-4 mr-2" /> : <Save className="mr-2 h-4 w-4" />}
                                  {form.formState.isSubmitting ? 'Saving...' : 'Save Profile'}
                                </Button>
                             </CardFooter>
@@ -471,14 +482,14 @@ export default function ProfilePage() {
                                 </FormItem>
                             )}/>
                             <Button type="submit" className="w-full" disabled={passwordForm.formState.isSubmitting}>
-                                {passwordForm.formState.isSubmitting ? <Loader2 className="animate-spin" /> : <Lock className="mr-2"/>}
+                                {passwordForm.formState.isSubmitting ? <Loader2 className="animate-spin h-4 w-4 mr-2" /> : <Lock className="mr-2 h-4 w-4"/>}
                                 {passwordForm.formState.isSubmitting ? 'Changing...' : 'Change Password'}
                             </Button>
                         </form>
                     </Form>
                 </CardContent>
                  <CardFooter className="flex-col gap-4">
-                    <Button variant="destructive" className="w-full" onClick={handleLogout}><LogOut className="mr-2"/>Log Out</Button>
+                    <Button variant="destructive" className="w-full" onClick={handleLogout}><LogOut className="mr-2 h-4 w-4"/>Log Out</Button>
                 </CardFooter>
             </Card>
         </div>
@@ -486,5 +497,3 @@ export default function ProfilePage() {
     </div>
   );
 }
-
-    
