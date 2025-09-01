@@ -6,16 +6,28 @@ import type { Donor } from "@/types";
 import { useState, useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { collection, getDocs } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { db, auth } from '@/lib/firebase';
 import { highlightUrgentRequest } from '@/ai/flows/highlight-urgent-requests';
 import { calculateDonationAge } from '@/ai/flows/calculate-donation-age';
+import { onAuthStateChanged, User } from "firebase/auth";
 
 export default function FindDonorPage() {
   const [donors, setDonors] = useState<Donor[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      if (currentUser) {
+        fetchAndProcessDonors();
+      } else {
+        setIsLoading(false); // Not logged in, stop loading
+      }
+    });
+
     async function fetchAndProcessDonors() {
+      setIsLoading(true);
       try {
         const usersCollection = collection(db, "users");
         const querySnapshot = await getDocs(usersCollection);
@@ -60,7 +72,8 @@ export default function FindDonorPage() {
         setIsLoading(false);
       }
     }
-    fetchAndProcessDonors();
+    
+    return () => unsubscribe();
   }, []);
 
 
@@ -78,6 +91,10 @@ export default function FindDonorPage() {
          <div className="flex justify-center items-center py-10">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
             <p className="ml-4 text-muted-foreground">Loading donors...</p>
+          </div>
+      ) : !user ? (
+          <div className="text-center text-muted-foreground py-10">
+            <p>Please log in to find a donor.</p>
           </div>
       ) : (
         <DonorList initialDonors={donors} />

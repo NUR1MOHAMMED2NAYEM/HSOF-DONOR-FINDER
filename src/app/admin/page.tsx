@@ -8,14 +8,26 @@ import { Shield, Loader2 } from "lucide-react";
 import type { Donor } from "@/types";
 import { Badge } from "@/components/ui/badge";
 import { collection, getDocs } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { db, auth } from '@/lib/firebase';
+import { onAuthStateChanged, User } from 'firebase/auth';
 
 export default function AdminPage() {
   const [donors, setDonors] = useState<Donor[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      if (currentUser) {
+        fetchDonors();
+      } else {
+        setIsLoading(false); // Not logged in, stop loading
+      }
+    });
+
     async function fetchDonors() {
+      setIsLoading(true);
       try {
         const usersCollection = collection(db, "users");
         const querySnapshot = await getDocs(usersCollection);
@@ -45,7 +57,8 @@ export default function AdminPage() {
         setIsLoading(false);
       }
     }
-    fetchDonors();
+
+    return () => unsubscribe();
   }, []);
 
   return (
@@ -65,6 +78,10 @@ export default function AdminPage() {
             <div className="flex justify-center items-center py-10">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
               <p className="ml-4 text-muted-foreground">Loading donors...</p>
+            </div>
+          ) : !user ? (
+            <div className="text-center text-muted-foreground py-10">
+              <p>Please log in to view the admin panel.</p>
             </div>
           ) : (
             <>
