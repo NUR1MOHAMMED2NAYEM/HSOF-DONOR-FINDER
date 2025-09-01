@@ -39,7 +39,6 @@ const formSchema = z.object({
   phone: z.string().regex(/^(01\d{9}|\+8801\d{9})$/, 'Invalid Bangladeshi phone number. Use 01XXXXXXXXX or +8801XXXXXXXXX.'),
   bloodGroup: z.enum(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']),
   password: z.string().min(6, 'Password must be at least 6 characters.'),
-  profilePic: z.any().refine(file => file?.[0], "Profile picture is required."),
   age: z.coerce.number().min(18, 'You must be at least 18 years old.').max(65, 'You must be at most 65 years old.'),
   lastDonationDate: z.date({ required_error: 'Last donation date is required.' }),
   donationCount: z.coerce.number().min(0, "Donation count can't be negative.").optional().default(0),
@@ -58,57 +57,25 @@ export function RegisterForm() {
       phone: '',
       password: '',
       bloodGroup: 'A+',
-      profilePic: undefined,
       age: 18,
       donationCount: 0,
     },
   });
 
-  const uploadToCloudinary = async (file: File) => {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('upload_preset', 'blood_donor_upload');
-
-    try {
-      const response = await fetch('https://api.cloudinary.com/v1_1/dnl9imqy5/image/upload', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!response.ok) {
-        throw new Error('Image upload failed');
-      }
-      
-      const data = await response.json();
-      return data.secure_url;
-    } catch (error: any) {
-       toast({ title: 'Upload Failed', description: error.message, variant: 'destructive' });
-       return null;
-    }
-  };
-
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
     try {
-      // 1. Upload profile picture to Cloudinary
-      const profilePicFile = values.profilePic[0];
-      const photoURL = await uploadToCloudinary(profilePicFile);
-
-      if (!photoURL) {
-        throw new Error("Could not upload profile picture.");
-      }
-
-      // 2. Create user in Firebase Authentication
+      // 1. Create user in Firebase Authentication
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
 
-      // 3. Save all form data (with Cloudinary URL) in Firestore
+      // 2. Save all form data in Firestore
       const userDoc = {
         fullName: values.fullName,
         email: values.email,
         phone: values.phone,
         bloodGroup: values.bloodGroup,
-        photoURL: photoURL,
+        photoURL: `https://placehold.co/150x150.png`, // Default placeholder
         age: values.age,
         gender: 'Other' as const, // Default gender, can be changed in profile
         location: 'Not specified', // Can be updated in profile
@@ -125,7 +92,7 @@ export function RegisterForm() {
         description: `Welcome, ${values.fullName}! Redirecting to your profile...`,
       });
 
-      // 4. Redirect to My Profile page
+      // 3. Redirect to My Profile page
       router.push('/profile');
 
     } catch (error: any) {
@@ -260,23 +227,6 @@ export function RegisterForm() {
               <FormLabel>Password</FormLabel>
               <FormControl>
                 <Input type="password" placeholder="******" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="profilePic"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Profile Picture</FormLabel>
-              <FormControl>
-                <Input 
-                  type="file" 
-                  accept="image/*"
-                  onChange={(e) => field.onChange(e.target.files)}
-                />
               </FormControl>
               <FormMessage />
             </FormItem>
