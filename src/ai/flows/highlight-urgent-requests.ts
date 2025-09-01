@@ -1,4 +1,5 @@
-'use server';
+
+'use client';
 
 /**
  * @fileOverview Highlights urgent donor requests based on keywords.
@@ -8,8 +9,7 @@
  * - HighlightUrgentRequestOutput - The return type for the highlightUrgentRequest function.
  */
 
-import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import { z } from 'zod';
 
 const HighlightUrgentRequestInputSchema = z.object({
   request: z.string().describe('The donor request text.'),
@@ -21,29 +21,10 @@ const HighlightUrgentRequestOutputSchema = z.object({
 });
 export type HighlightUrgentRequestOutput = z.infer<typeof HighlightUrgentRequestOutputSchema>;
 
+const URGENT_KEYWORDS = ['urgent', 'critical', 'emergency'];
+
 export async function highlightUrgentRequest(input: HighlightUrgentRequestInput): Promise<HighlightUrgentRequestOutput> {
-  return highlightUrgentRequestFlow(input);
+  const requestText = input.request.toLowerCase();
+  const isUrgent = URGENT_KEYWORDS.some(keyword => requestText.includes(keyword));
+  return { isUrgent };
 }
-
-const prompt = ai.definePrompt({
-  name: 'highlightUrgentRequestPrompt',
-  input: {schema: HighlightUrgentRequestInputSchema},
-  output: {schema: HighlightUrgentRequestOutputSchema},
-  prompt: `You are an expert at identifying urgent requests.
-
-  Given the following request, determine if it is urgent. Urgent requests contain words like critical, urgent, or emergency. Set isUrgent to true if the request is urgent, and false otherwise.
-
-  Request: {{{request}}}`, 
-});
-
-const highlightUrgentRequestFlow = ai.defineFlow(
-  {
-    name: 'highlightUrgentRequestFlow',
-    inputSchema: HighlightUrgentRequestInputSchema,
-    outputSchema: HighlightUrgentRequestOutputSchema,
-  },
-  async input => {
-    const {output} = await prompt(input);
-    return output!;
-  }
-);

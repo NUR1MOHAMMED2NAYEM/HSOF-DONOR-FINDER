@@ -1,4 +1,5 @@
-'use server';
+
+'use client';
 
 /**
  * @fileOverview Calculates the number of days since the last blood donation and determines eligibility.
@@ -8,8 +9,7 @@
  * - CalculateDonationAgeOutput - The return type for the calculateDonationAge function.
  */
 
-import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import { z } from 'zod';
 
 const CalculateDonationAgeInputSchema = z.object({
   lastDonationDate: z
@@ -34,21 +34,11 @@ const CalculateDonationAgeOutputSchema = z.object({
 });
 export type CalculateDonationAgeOutput = z.infer<typeof CalculateDonationAgeOutputSchema>;
 
+const DONATION_INTERVAL_DAYS = 90;
+
 export async function calculateDonationAge(
   input: CalculateDonationAgeInput
 ): Promise<CalculateDonationAgeOutput> {
-  return calculateDonationAgeFlow(input);
-}
-
-const DONATION_INTERVAL_DAYS = 90;
-
-const calculateDonationAgeFlow = ai.defineFlow(
-  {
-    name: 'calculateDonationAgeFlow',
-    inputSchema: CalculateDonationAgeInputSchema,
-    outputSchema: CalculateDonationAgeOutputSchema,
-  },
-  async input => {
     const lastDonationDate = new Date(input.lastDonationDate);
 
     if (isNaN(lastDonationDate.getTime())) {
@@ -86,5 +76,4 @@ const calculateDonationAgeFlow = ai.defineFlow(
       isEligible,
       nextEligibleDate
     };
-  }
-);
+}
