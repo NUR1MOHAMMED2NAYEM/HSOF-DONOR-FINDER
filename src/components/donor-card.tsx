@@ -1,15 +1,12 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
 import type { Donor } from '@/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { Droplets, LocateIcon, Phone, User, Siren, CalendarClock, MessageSquare } from 'lucide-react';
 import Link from 'next/link';
-import { highlightUrgentRequest } from '@/ai/flows/highlight-urgent-requests';
-import { calculateDonationAge } from '@/ai/flows/calculate-donation-age';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/context/language-context';
 
@@ -29,32 +26,15 @@ const translations = {
 };
 
 export function DonorCard({ donor }: DonorCardProps) {
-  const [isUrgent, setIsUrgent] = useState(false);
-  const [donationAge, setDonationAge] = useState('');
   const { language } = useLanguage();
   const t = translations[language];
 
-
-  useEffect(() => {
-    async function analyzeRequest() {
-      if (donor.message) {
-        const { isUrgent } = await highlightUrgentRequest({ request: donor.message });
-        setIsUrgent(isUrgent);
-      }
-      if (donor.lastDonationDate) {
-        const { formattedDate } = await calculateDonationAge({ lastDonationDate: donor.lastDonationDate });
-        setDonationAge(formattedDate);
-      }
-    }
-    analyzeRequest();
-  }, [donor.message, donor.lastDonationDate]);
-
   return (
-    <Card className={cn('flex flex-col transition-all duration-300 hover:shadow-xl', isUrgent ? 'border-destructive ring-2 ring-destructive/50' : 'border-primary/20')}>
+    <Card className={cn('flex flex-col transition-all duration-300 hover:shadow-xl', donor.isUrgent ? 'border-destructive ring-2 ring-destructive/50' : 'border-primary/20')}>
       <CardHeader>
         <div className="flex justify-between items-start">
             <CardTitle className="text-2xl font-headline text-primary">{donor.fullName}</CardTitle>
-            {isUrgent && <Badge variant="destructive" className="flex items-center gap-1"><Siren className="h-4 w-4" /> {t.urgent}</Badge>}
+            {donor.isUrgent && <Badge variant="destructive" className="flex items-center gap-1"><Siren className="h-4 w-4" /> {t.urgent}</Badge>}
         </div>
         <CardDescription className="flex items-center gap-2 pt-2">
             <Droplets className="h-5 w-5 text-red-600" />
@@ -70,13 +50,13 @@ export function DonorCard({ donor }: DonorCardProps) {
           <User className="h-4 w-4" />
           <span>{donor.age} years, {donor.gender}</span>
         </div>
-         {donationAge && (
+         {donor.donationAge && (
             <div className="flex items-center gap-2 text-muted-foreground">
             <CalendarClock className="h-4 w-4" />
-            <span>{donationAge}</span>
+            <span>{donor.donationAge}</span>
             </div>
         )}
-        {donor.message && !isUrgent && (
+        {donor.message && !donor.isUrgent && (
           <div className="flex items-start gap-2 text-muted-foreground pt-2 border-t border-dashed">
             <MessageSquare className="h-4 w-4 mt-1 flex-shrink-0" />
             <p className="text-sm italic">"{donor.message}"</p>

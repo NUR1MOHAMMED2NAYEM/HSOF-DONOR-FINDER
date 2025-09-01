@@ -13,6 +13,9 @@ export type Donor = {
   photoURL?: string;
   donationCount: number;
   isAdmin?: boolean;
+  // Optional fields for processed data
+  isUrgent?: boolean;
+  donationAge?: string;
 };
 
 // This can represent the user data stored in Firestore.

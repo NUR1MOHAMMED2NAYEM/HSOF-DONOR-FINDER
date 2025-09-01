@@ -7,13 +7,15 @@ import { useState, useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { collection, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { highlightUrgentRequest } from '@/ai/flows/highlight-urgent-requests';
+import { calculateDonationAge } from '@/ai/flows/calculate-donation-age';
 
 export default function FindDonorPage() {
   const [donors, setDonors] = useState<Donor[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    async function fetchDonors() {
+    async function fetchAndProcessDonors() {
       try {
         const usersCollection = collection(db, "users");
         const querySnapshot = await getDocs(usersCollection);
@@ -35,14 +37,30 @@ export default function FindDonorPage() {
             isAdmin: data.isAdmin || false,
           } as Donor;
         });
-        setDonors(fetchedDonors);
+
+        // Process donors to add urgency and donation age info
+        const processedDonors = await Promise.all(
+          fetchedDonors.map(async (donor) => {
+            const urgencyResult = await highlightUrgentRequest({ request: donor.message || '' });
+            const donationAgeResult = await calculateDonationAge({ lastDonationDate: donor.lastDonationDate });
+            
+            return {
+              ...donor,
+              isUrgent: urgencyResult.isUrgent,
+              donationAge: donationAgeResult.formattedDate,
+            };
+          })
+        );
+        
+        setDonors(processedDonors);
+
       } catch (error) {
         console.error("Failed to fetch donors:", error);
       } finally {
         setIsLoading(false);
       }
     }
-    fetchDonors();
+    fetchAndProcessDonors();
   }, []);
 
 
