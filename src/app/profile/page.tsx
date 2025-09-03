@@ -62,6 +62,7 @@ export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   const [eligibility, setEligibility] = useState<EligibilityData | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [isLoggingDonation, setIsLoggingDonation] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const router = useRouter();
@@ -133,6 +134,39 @@ export default function ProfilePage() {
         setIsLoading(false); // Data is loaded and form is reset, stop loading.
     }
   }, [donorData, form]);
+
+  const handleLogDonation = async () => {
+    if (!user || !donorData) return;
+    setIsLoggingDonation(true);
+    try {
+        const newDonationCount = (donorData.donationCount || 0) + 1;
+        const newLastDonationDate = new Date();
+
+        const userDocRef = doc(db, 'users', user.uid);
+        await setDoc(userDocRef, {
+            donationCount: newDonationCount,
+            lastDonationDate: format(newLastDonationDate, 'yyyy-MM-dd')
+        }, { merge: true });
+
+        // Optimistically update local state
+        setDonorData(prev => prev ? { 
+          ...prev, 
+          donationCount: newDonationCount,
+          lastDonationDate: format(newLastDonationDate, 'yyyy-MM-dd')
+        } : null);
+
+        toast({ 
+            title: 'Thank you, Hero!', 
+            description: 'Your new donation has been successfully logged.' 
+        });
+
+    } catch (error: any) {
+        toast({ title: 'Update Failed', description: error.message, variant: 'destructive' });
+    } finally {
+        setIsLoggingDonation(false);
+    }
+  };
+
 
   const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -421,6 +455,21 @@ export default function ProfilePage() {
                                     <FormLabel>Total Donations</FormLabel>
                                     <FormControl><Input type="number" {...field} disabled={!isEditing} /></FormControl>
                                     <FormMessage />
+                                    {!isEditing && (
+                                        <Button 
+                                            type="button" 
+                                            className="w-full mt-2" 
+                                            variant="outline"
+                                            onClick={handleLogDonation}
+                                            disabled={isLoggingDonation}
+                                        >
+                                            {isLoggingDonation ? 
+                                                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 
+                                                <Heart className="mr-2 h-4 w-4 text-primary" />
+                                            }
+                                            {isLoggingDonation ? 'Logging...' : 'Log a New Donation'}
+                                        </Button>
+                                    )}
                                 </FormItem>
                             )}/>
                              <div className="md:col-span-2">
