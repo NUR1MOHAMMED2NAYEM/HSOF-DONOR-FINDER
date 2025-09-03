@@ -32,6 +32,7 @@ import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
+import { useLanguage } from '@/context/language-context';
 
 const formSchema = z.object({
   fullName: z.string().min(2, 'Full name must be at least 2 characters.'),
@@ -44,10 +45,65 @@ const formSchema = z.object({
   donationCount: z.coerce.number().min(0, "Donation count can't be negative.").optional().default(0),
 });
 
+const translations = {
+    en: {
+        fullName: 'Full Name',
+        fullNamePlaceholder: 'e.g. John Doe',
+        email: 'Email',
+        emailPlaceholder: 'you@example.com',
+        phone: 'Phone Number',
+        phonePlaceholder: '01XXXXXXXXX',
+        bloodGroup: 'Blood Group',
+        selectBloodGroup: 'Select blood group',
+        age: 'Age',
+        agePlaceholder: 'e.g. 25',
+        totalDonations: 'Total Donations (Optional)',
+        totalDonationsPlaceholder: 'e.g. 5',
+        lastDonationDate: 'Last Donation Date',
+        pickDate: 'Pick a date',
+        password: 'Password',
+        passwordPlaceholder: '******',
+        registerButton: 'Register as a Donor',
+        registeringButton: 'Registering...',
+        successTitle: 'Registration Successful!',
+        successDescription: 'Welcome, {fullName}! Redirecting to your profile...',
+        failTitle: 'Registration Failed',
+        emailInUse: 'This email is already in use. Please log in or use a different email.',
+        unexpectedError: 'An unexpected error occurred.',
+    },
+    bn: {
+        fullName: 'পুরো নাম',
+        fullNamePlaceholder: 'যেমনঃ জন ডো',
+        email: 'ইমেইল',
+        emailPlaceholder: 'you@example.com',
+        phone: 'ফোন নম্বর',
+        phonePlaceholder: '01XXXXXXXXX',
+        bloodGroup: 'রক্তের গ্রুপ',
+        selectBloodGroup: 'রক্তের গ্রুপ নির্বাচন করুন',
+        age: 'বয়স',
+        agePlaceholder: 'যেমনঃ ২৫',
+        totalDonations: 'মোট রক্তদান (ঐচ্ছিক)',
+        totalDonationsPlaceholder: 'যেমনঃ ৫',
+        lastDonationDate: 'শেষ রক্তদানের তারিখ',
+        pickDate: 'একটি তারিখ বাছুন',
+        password: 'পাসওয়ার্ড',
+        passwordPlaceholder: '******',
+        registerButton: 'দাতা হিসেবে নিবন্ধন করুন',
+        registeringButton: 'নিবন্ধন করা হচ্ছে...',
+        successTitle: 'নিবন্ধন সফল!',
+        successDescription: 'স্বাগতম, {fullName}! আপনাকে প্রোফাইলে পাঠানো হচ্ছে...',
+        failTitle: 'নিবন্ধন ব্যর্থ হয়েছে',
+        emailInUse: 'এই ইমেইলটি 이미 ব্যবহৃত। অনুগ্রহ করে লগইন করুন অথবা অন্য ইমেইল ব্যবহার করুন।',
+        unexpectedError: 'একটি অপ্রত্যাশিত ত্রুটি ঘটেছে।',
+    }
+}
+
 export function RegisterForm() {
   const { toast } = useToast();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const { language } = useLanguage();
+  const t = translations[language];
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -88,8 +144,8 @@ export function RegisterForm() {
       await setDoc(doc(db, "users", user.uid), userDoc);
 
       toast({
-        title: 'Registration Successful!',
-        description: `Welcome, ${values.fullName}! Redirecting to your profile...`,
+        title: t.successTitle,
+        description: t.successDescription.replace('{fullName}', values.fullName),
       });
 
       // 3. Redirect to My Profile page
@@ -97,14 +153,14 @@ export function RegisterForm() {
 
     } catch (error: any) {
       console.error("Registration failed:", error);
-      let description = 'An unexpected error occurred.';
+      let description = t.unexpectedError;
       if (error.code === 'auth/email-already-in-use') {
-        description = 'This email is already in use. Please log in or use a different email.';
+        description = t.emailInUse;
       } else {
         description = error.message;
       }
       toast({
-        title: 'Registration Failed',
+        title: t.failTitle,
         description,
         variant: 'destructive',
       });
@@ -122,9 +178,9 @@ export function RegisterForm() {
               name="fullName"
               render={({ field }) => (
                   <FormItem>
-                  <FormLabel>Full Name</FormLabel>
+                  <FormLabel>{t.fullName}</FormLabel>
                   <FormControl>
-                      <Input placeholder="NAME" {...field} />
+                      <Input placeholder={t.fullNamePlaceholder} {...field} />
                   </FormControl>
                   <FormMessage />
                   </FormItem>
@@ -135,9 +191,9 @@ export function RegisterForm() {
               name="email"
               render={({ field }) => (
                   <FormItem>
-                  <FormLabel>Email</FormLabel>
+                  <FormLabel>{t.email}</FormLabel>
                   <FormControl>
-                      <Input type="email" placeholder="you@example.com" {...field} />
+                      <Input type="email" placeholder={t.emailPlaceholder} {...field} />
                   </FormControl>
                   <FormMessage />
                   </FormItem>
@@ -150,9 +206,9 @@ export function RegisterForm() {
               name="phone"
               render={({ field }) => (
                   <FormItem>
-                  <FormLabel>Phone Number</FormLabel>
+                  <FormLabel>{t.phone}</FormLabel>
                   <FormControl>
-                      <Input placeholder="01XXXXXXXXX" {...field} />
+                      <Input placeholder={t.phonePlaceholder} {...field} />
                   </FormControl>
                   <FormMessage />
                   </FormItem>
@@ -163,11 +219,11 @@ export function RegisterForm() {
               name="bloodGroup"
               render={({ field }) => (
                   <FormItem>
-                  <FormLabel>Blood Group</FormLabel>
+                  <FormLabel>{t.bloodGroup}</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
                       <SelectTrigger>
-                          <SelectValue placeholder="Select blood group" />
+                          <SelectValue placeholder={t.selectBloodGroup} />
                       </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -189,28 +245,28 @@ export function RegisterForm() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <FormField control={form.control} name="age" render={({ field }) => (
               <FormItem>
-                  <FormLabel>Age</FormLabel>
-                  <FormControl><Input type="number" placeholder="e.g. 25" {...field} /></FormControl>
+                  <FormLabel>{t.age}</FormLabel>
+                  <FormControl><Input type="number" placeholder={t.agePlaceholder} {...field} /></FormControl>
                   <FormMessage />
               </FormItem>
           )}/>
           <FormField control={form.control} name="donationCount" render={({ field }) => (
             <FormItem>
-                <FormLabel>Total Donations</FormLabel>
-                <FormControl><Input type="number" placeholder="e.g. 5" {...field} /></FormControl>
+                <FormLabel>{t.totalDonations}</FormLabel>
+                <FormControl><Input type="number" placeholder={t.totalDonationsPlaceholder} {...field} /></FormControl>
                 <FormMessage />
             </FormItem>
           )}/>
         </div>
         <FormField control={form.control} name="lastDonationDate" render={({ field }) => (
             <FormItem>
-                <FormLabel>Last Donation Date</FormLabel>
+                <FormLabel>{t.lastDonationDate}</FormLabel>
                   <Popover>
                     <PopoverTrigger asChild>
                     <FormControl>
                         <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !field.value && "text-muted-foreground")}>
                             <CalendarClock className="mr-2 h-4 w-4" />
-                            {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                            {field.value ? format(field.value, "PPP") : <span>{t.pickDate}</span>}
                         </Button>
                     </FormControl>
                     </PopoverTrigger>
@@ -224,9 +280,9 @@ export function RegisterForm() {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Password</FormLabel>
+              <FormLabel>{t.password}</FormLabel>
               <FormControl>
-                <Input type="password" placeholder="******" {...field} />
+                <Input type="password" placeholder={t.passwordPlaceholder} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -234,7 +290,7 @@ export function RegisterForm() {
         />
         <Button type="submit" size="lg" className="w-full bg-accent hover:bg-accent/90" disabled={isLoading}>
           {isLoading ? <Loader2 className="animate-spin mr-2" /> : <UserPlus className="mr-2" />}
-          {isLoading ? 'Registering...' : 'Register as a Donor'}
+          {isLoading ? t.registeringButton : t.registerButton}
         </Button>
       </form>
     </Form>
