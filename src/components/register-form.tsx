@@ -48,7 +48,7 @@ const formSchema = z.object({
 const translations = {
     en: {
         fullName: 'FULL NAME',
-        fullNamePlaceholder: 'e.g. John Doe',
+        fullNamePlaceholder: 'NAME',
         email: 'Email',
         emailPlaceholder: 'you@example.com',
         phone: 'Phone Number',
