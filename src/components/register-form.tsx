@@ -73,7 +73,7 @@ const translations = {
     },
     bn: {
         fullName: 'পুরো নাম',
-        fullNamePlaceholder: 'NAME',
+        fullNamePlaceholder: 'আপনার নাম লিখুন',
         email: 'ইমেইল',
         emailPlaceholder: 'you@example.com',
         phone: 'ফোন নম্বর',
