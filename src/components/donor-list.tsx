@@ -15,19 +15,15 @@ interface DonorListProps {
 
 const translations = {
   en: {
-    title: 'Find a Blood Donor',
-    description: 'Search for available donors by blood group and location. Your search for a hero starts here.',
-    locationLabel: 'Location (City, State)',
-    locationPlaceholder: 'e.g., New York, NY',
+    locationLabel: 'Location',
+    locationPlaceholder: 'e.g., Feni',
     bloodGroupLabel: 'Blood Group',
     allBloodGroups: 'All Blood Groups',
     noDonorsFound: 'No donors found matching your criteria.'
   },
   bn: {
-    title: 'রক্তদাতা খুঁজুন',
-    description: 'রক্তের গ্রুপ এবং অবস্থান দ্বারা উপলব্ধ দাতাদের জন্য অনুসন্ধান করুন। একজন নায়কের জন্য আপনার অনুসন্ধান এখানেই শুরু হয়।',
-    locationLabel: 'অবস্থান (শহর, রাজ্য)',
-    locationPlaceholder: 'যেমন, ঢাকা',
+    locationLabel: 'অবস্থান',
+    locationPlaceholder: 'যেমন, ফেনী',
     bloodGroupLabel: 'রক্তের গ্রুপ',
     allBloodGroups: 'সব রক্তের গ্রুপ',
     noDonorsFound: 'আপনার মানদণ্ডের সাথে মেলে এমন কোন দাতা পাওয়া যায়নি।'

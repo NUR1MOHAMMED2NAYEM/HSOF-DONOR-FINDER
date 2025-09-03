@@ -10,11 +10,29 @@ import { db, auth } from '@/lib/firebase';
 import { highlightUrgentRequest } from '@/ai/flows/highlight-urgent-requests';
 import { calculateDonationAge } from '@/ai/flows/calculate-donation-age';
 import { onAuthStateChanged, User } from "firebase/auth";
+import { useLanguage } from "@/context/language-context";
+
+const translations = {
+  en: {
+    title: "Find a Blood Donor",
+    description: "Search for available donors by blood group and location. Your search for a hero starts here.",
+    loading: "Loading donors...",
+    loginPrompt: "Please log in to find a donor."
+  },
+  bn: {
+    title: "রক্তদাতা খুঁজুন",
+    description: "রক্তের গ্রুপ এবং অবস্থান দ্বারা উপলব্ধ দাতাদের জন্য অনুসন্ধান করুন। একজন নায়কের জন্য আপনার অনুসন্ধান এখানেই শুরু হয়।",
+    loading: "দাতাদের লোড করা হচ্ছে...",
+    loginPrompt: "একজন দাতা খুঁজে পেতে অনুগ্রহ করে লগ ইন করুন।"
+  }
+}
 
 export default function FindDonorPage() {
   const [donors, setDonors] = useState<Donor[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [user, setUser] = useState<User | null>(null);
+  const { language } = useLanguage();
+  const t = translations[language];
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -81,20 +99,20 @@ export default function FindDonorPage() {
     <div className="container py-12 md:py-16">
       <div className="text-center mb-12">
         <h1 className="text-4xl font-bold tracking-tighter sm:text-5xl font-headline text-primary">
-          Find a Blood Donor
+          {t.title}
         </h1>
         <p className="max-w-2xl mx-auto mt-4 text-muted-foreground md:text-xl">
-          Search for available donors by blood group and location. Your search for a hero starts here.
+          {t.description}
         </p>
       </div>
       {isLoading ? (
          <div className="flex justify-center items-center py-10">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <p className="ml-4 text-muted-foreground">Loading donors...</p>
+            <p className="ml-4 text-muted-foreground">{t.loading}</p>
           </div>
       ) : !user ? (
           <div className="text-center text-muted-foreground py-10">
-            <p>Please log in to find a donor.</p>
+            <p>{t.loginPrompt}</p>
           </div>
       ) : (
         <DonorList initialDonors={donors} />
