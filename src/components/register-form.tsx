@@ -47,7 +47,7 @@ const formSchema = z.object({
 
 const translations = {
     en: {
-        fullName: 'Full Name',
+        fullName: 'NAME',
         fullNamePlaceholder: 'e.g. John Doe',
         email: 'Email',
         emailPlaceholder: 'you@example.com',
@@ -72,7 +72,7 @@ const translations = {
         unexpectedError: 'An unexpected error occurred.',
     },
     bn: {
-        fullName: 'পুরো নাম',
+        fullName: 'নাম',
         fullNamePlaceholder: 'যেমনঃ জন ডো',
         email: 'ইমেইল',
         emailPlaceholder: 'you@example.com',
