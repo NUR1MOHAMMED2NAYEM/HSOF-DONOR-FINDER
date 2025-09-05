@@ -1,16 +1,21 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Default match: Deny all reads and writes to any collection by default.
+    // By default, deny all reads and writes
     match /{document=**} {
       allow read, write: if false;
     }
 
-    // Allow authenticated users to read from the 'users' collection.
-    // Allow a user to create, update, or delete their own document.
+    // Allow logged-in users to read all donor profiles
     match /users/{userId} {
       allow read: if request.auth != null;
-      allow write: if request.auth.uid == userId;
+      // Allow a user to create their own profile upon registration
+      allow create: if request.auth.uid == userId;
+      // Allow a user to update their own profile data
+      allow update: if request.auth.uid == userId;
+      // Users should not be able to delete their accounts directly through a client request
+      allow delete: if false;
     }
   }
 }
