@@ -75,7 +75,7 @@ export const Header = () => {
         <div className="mr-4 flex items-center">
           <Link href="/" className="flex items-center space-x-2">
             <Droplets className="h-6 w-6 text-primary" />
-            <span className="font-bold sm:inline-block font-headline">
+            <span className="hidden font-bold sm:inline-block font-headline">
               HSOF BLOOD DONOR & FINDER
             </span>
           </Link>
