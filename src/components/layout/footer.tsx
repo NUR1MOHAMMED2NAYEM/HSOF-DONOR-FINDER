@@ -1,8 +1,6 @@
 
 'use client';
 
-import { useLanguage } from '@/context/language-context';
-
 export const Footer = () => {
   return (
     <footer className="w-full border-t bg-background">
